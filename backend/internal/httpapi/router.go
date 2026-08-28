@@ -48,7 +48,17 @@ func (s *Server) Routes() http.Handler {
 	if s.ai != nil {
 		aiH := AIHandler{ai: s.ai}
 		mux.HandleFunc("POST /api/v1/ai/organize", Auth(s.cfg.JWTSecret, aiH.Organize))
+		mux.HandleFunc("POST /api/v1/ai/summarize", Auth(s.cfg.JWTSecret, aiH.Summarize))
+		mux.HandleFunc("POST /api/v1/ai/extract", Auth(s.cfg.JWTSecret, aiH.Extract))
 	}
+
+	// Notes (protected)
+	noteH := NoteHandler{store: s.store}
+	mux.HandleFunc("GET /api/v1/notes", Auth(s.cfg.JWTSecret, noteH.List))
+	mux.HandleFunc("POST /api/v1/notes", Auth(s.cfg.JWTSecret, noteH.Create))
+	mux.HandleFunc("GET /api/v1/notes/{id}", Auth(s.cfg.JWTSecret, noteH.Get))
+	mux.HandleFunc("PATCH /api/v1/notes/{id}", Auth(s.cfg.JWTSecret, noteH.Update))
+	mux.HandleFunc("DELETE /api/v1/notes/{id}", Auth(s.cfg.JWTSecret, noteH.Delete))
 
 	// Inbox (protected)
 	inboxH := InboxHandler{store: s.store, ai: s.ai}

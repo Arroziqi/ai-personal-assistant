@@ -3,6 +3,7 @@ import Link from "next/link";
 const tabs = [
   { href: "/", label: "Home", icon: "🏠" },
   { href: "/inbox", label: "Inbox", icon: "📥" },
+  { href: "/notes", label: "Notes", icon: "📝" },
   { href: "/assistant", label: "Assistant", icon: "💬" },
   { href: "/settings", label: "Settings", icon: "⚙️" },
 ];

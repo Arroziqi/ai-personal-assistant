@@ -28,6 +28,21 @@ func (mockAI) Organize(_ context.Context, text string) (*ai.Organized, error) {
 	return &ai.Organized{Intent: "create_reminder", Confidence: 0.95, Title: "Call Budi", DueDate: "2026-09-02", DueTime: "10:00", Type: "reminder"}, nil
 }
 
+func (mockAI) Summarize(_ context.Context, _ string) (*ai.Summary, error) {
+	return &ai.Summary{
+		Summary:     "Meeting with Budi regarding portfolio. Proposal must be sent before Friday.",
+		KeyPoints:   []string{"Meeting with Budi", "Proposal due before Friday"},
+		ActionItems: []string{"Send proposal", "Update portfolio page", "Follow up invoice"},
+	}, nil
+}
+
+func (mockAI) Extract(_ context.Context, content string) (*ai.Extracted, error) {
+	if strings.Contains(content, "Budi") {
+		return &ai.Extracted{ActionItems: []string{"Send proposal", "Update portfolio page", "Follow up invoice"}, People: []string{"Budi"}, Dates: []string{"Friday"}}, nil
+	}
+	return &ai.Extracted{ActionItems: []string{}, People: []string{}, Dates: []string{}}, nil
+}
+
 var base string
 
 func TestMain(m *testing.M) {
@@ -430,6 +445,116 @@ func TestReminderCRUD(t *testing.T) {
 	if status != http.StatusOK || bytes.Contains(body, []byte(rem.ID)) {
 		t.Fatalf("deleted reminder still present: %d %s", status, body)
 	}
+}
+
+// ---------- E2E-NOTE ----------
+
+func TestNoteCRUD(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("note%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+
+	// E2E-NOTE-001: create note
+	status, body := do("POST", "/notes", tok, map[string]string{"title": "Client Meeting", "content": "Meeting with Budi regarding portfolio."})
+	if status != http.StatusCreated {
+		t.Fatalf("E2E-NOTE-001 want 201, got %d: %s", status, body)
+	}
+	var note struct{ ID string `json:"id"` }
+	json.Unmarshal(body, &note)
+
+	// validation: content wajib
+	status, _ = do("POST", "/notes", tok, map[string]string{"title": "x"})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("note no content want 422, got %d", status)
+	}
+
+	// E2E-NOTE-002: edit content
+	status, body = do("PATCH", "/notes/"+note.ID, tok, map[string]string{"content": "Meeting updated — proposal needs revision."})
+	if status != http.StatusOK || !bytes.Contains(body, []byte("revision")) {
+		t.Fatalf("E2E-NOTE-002 edit failed: %d %s", status, body)
+	}
+
+	// E2E-NOTE-004: AI generate title (konvensi: title kosong → PATCH hasil AI)
+	status, body = do("PATCH", "/notes/"+note.ID, tok, map[string]string{"title": "Portfolio Meeting Notes"})
+	if status != http.StatusOK || !bytes.Contains(body, []byte("Portfolio Meeting Notes")) {
+		t.Fatalf("E2E-NOTE-004 title set failed: %d %s", status, body)
+	}
+
+	// E2E-NOTE-003: delete
+	status, _ = do("DELETE", "/notes/"+note.ID, tok, nil)
+	if status != http.StatusNoContent {
+		t.Fatalf("E2E-NOTE-003 want 204, got %d", status)
+	}
+	status, _ = do("GET", "/notes/"+note.ID, tok, nil)
+	if status != http.StatusNotFound {
+		t.Fatalf("deleted note want 404, got %d", status)
+	}
+}
+
+// ---------- E2E-AI-NOTE (summary/extract) + FLOW-003 ----------
+
+func TestNoteAIFlow(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("aiflow%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+	noteContent := "Meeting with Budi. Need to send proposal before Friday. Update portfolio page. Follow up invoice."
+
+	// E2E-AI-001: summarize
+	status, body := do("POST", "/ai/summarize", tok, map[string]string{"content": noteContent})
+	if status != http.StatusOK {
+		t.Fatalf("E2E-AI-001 summarize want 200, got %d: %s", status, body)
+	}
+	if !bytes.Contains(body, []byte("summary")) {
+		t.Fatalf("E2E-AI-001 missing summary: %s", body)
+	}
+
+	// E2E-AI-002: extract action items
+	status, body = do("POST", "/ai/extract", tok, map[string]string{"content": noteContent})
+	if status != http.StatusOK {
+		t.Fatalf("E2E-AI-002 want 200, got %d", status)
+	}
+	var ex ai.Extracted
+	json.Unmarshal(body, &ex)
+	if len(ex.ActionItems) == 0 {
+		t.Fatal("E2E-AI-002 no action items")
+	}
+
+	// E2E-AI-004: person Budi
+	if !containsStr(ex.People, "Budi") {
+		t.Fatalf("E2E-AI-004 person Budi missing: %+v", ex.People)
+	}
+	// E2E-AI-003: date Friday
+	if !containsStr(ex.Dates, "Friday") && !containsStr(joinLower(ex.Dates), "friday") {
+		t.Fatalf("E2E-AI-003 date Friday missing: %+v", ex.Dates)
+	}
+
+	// E2E-FLOW-003: convert action item → task
+	action := ex.ActionItems[0]
+	status, body = do("POST", "/tasks", tok, map[string]string{"title": action})
+	if status != http.StatusCreated {
+		t.Fatalf("E2E-FLOW-003 create task want 201, got %d", status)
+	}
+	var task struct{ ID string `json:"id"` }
+	json.Unmarshal(body, &task)
+	status, _ = do("GET", "/tasks/"+task.ID, tok, nil)
+	if status != http.StatusOK {
+		t.Fatalf("E2E-FLOW-003 task not in list: %d", status)
+	}
+}
+
+func containsStr(s []string, v string) bool {
+	for _, x := range s {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func joinLower(s []string) []string {
+	out := make([]string, len(s))
+	for i, x := range s {
+		out[i] = strings.ToLower(x)
+	}
+	return out
 }
 
 // ---------- CORS (web client) ----------

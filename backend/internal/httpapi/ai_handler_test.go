@@ -16,6 +16,12 @@ type failAI struct{}
 func (failAI) Organize(_ context.Context, _ string) (*ai.Organized, error) {
 	return nil, errors.New("gemini down")
 }
+func (failAI) Summarize(_ context.Context, _ string) (*ai.Summary, error) {
+	return nil, errors.New("gemini down")
+}
+func (failAI) Extract(_ context.Context, _ string) (*ai.Extracted, error) {
+	return nil, errors.New("gemini down")
+}
 
 // E2E-AI-ERROR-001: AI service unavailable → 503, no fabricated data.
 func TestAIOrganizeUnavailable(t *testing.T) {

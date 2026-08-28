@@ -43,3 +43,63 @@ func (h *AIHandler) Organize(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, out)
 }
+
+type summarizeReq struct {
+	Content string `json:"content"`
+}
+
+// @Summary      Summarize
+// @Description  Ringkas content → summary + key points + action items (SRS 7.9).
+// @Tags         ai
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body body summarizeReq true "content"
+// @Success      200 {object} ai.Summary
+// @Failure      503 {object} httpError
+// @Router       /api/v1/ai/summarize [post]
+func (h *AIHandler) Summarize(w http.ResponseWriter, r *http.Request) {
+	var req summarizeReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid json")
+		return
+	}
+	if req.Content == "" {
+		writeError(w, http.StatusUnprocessableEntity, "validation", "content is required")
+		return
+	}
+	out, err := h.ai.Summarize(r.Context(), req.Content)
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "ai_unavailable", "AI service unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// @Summary      Extract
+// @Description  Tarik entity: action items, people, dates (SRS 7.8).
+// @Tags         ai
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body body summarizeReq true "content"
+// @Success      200 {object} ai.Extracted
+// @Failure      503 {object} httpError
+// @Router       /api/v1/ai/extract [post]
+func (h *AIHandler) Extract(w http.ResponseWriter, r *http.Request) {
+	var req summarizeReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid json")
+		return
+	}
+	if req.Content == "" {
+		writeError(w, http.StatusUnprocessableEntity, "validation", "content is required")
+		return
+	}
+	out, err := h.ai.Extract(r.Context(), req.Content)
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "ai_unavailable", "AI service unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}

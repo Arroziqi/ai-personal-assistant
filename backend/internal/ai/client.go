@@ -9,6 +9,24 @@ import "context"
 type Client interface {
 	// Organize mengubah text bebas menjadi structured intent (SRS 7.5, 19).
 	Organize(ctx context.Context, text string) (*Organized, error)
+	// Summarize menghasilkan ringkasan + poin kunci + action items (SRS 7.9).
+	Summarize(ctx context.Context, content string) (*Summary, error)
+	// Extract menarik entity: action items, people, dates (SRS 7.8, 7.11).
+	Extract(ctx context.Context, content string) (*Extracted, error)
+}
+
+// Summary hasil AI summarization (SRS 7.9, E2E-AI-001/002).
+type Summary struct {
+	Summary     string   `json:"summary"`
+	KeyPoints   []string `json:"keyPoints"`
+	ActionItems []string `json:"actionItems"`
+}
+
+// Extracted hasil AI extraction (SRS 7.8, E2E-AI-003/004).
+type Extracted struct {
+	ActionItems []string `json:"actionItems"`
+	People      []string `json:"people"`
+	Dates       []string `json:"dates"`
 }
 
 // Organized hasil interpretasi struktur minimum (Constitution 17, SRS 19).

@@ -50,6 +50,27 @@ export type Reminder = {
   updatedAt: string;
 };
 
+export type Note = {
+  id: string;
+  userId: string;
+  title: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Summary = {
+  summary: string;
+  keyPoints: string[];
+  actionItems: string[];
+};
+
+export type Extracted = {
+  actionItems: string[];
+  people: string[];
+  dates: string[];
+};
+
 const TOKEN_KEY = "ai_assistant_token";
 
 export function getToken(): string | null {
@@ -126,6 +147,16 @@ export const api = {
       body: JSON.stringify({ title, remindAt, taskId }),
     }),
   listUpcomingReminders: () => request<Reminder[]>("/reminders/upcoming"),
+  listNotes: () => request<Note[]>("/notes"),
+  createNote: (title: string, content: string) =>
+    request<Note>("/notes", { method: "POST", body: JSON.stringify({ title, content }) }),
+  updateNote: (id: string, patch: { title?: string; content?: string }) =>
+    request<Note>(`/notes/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteNote: (id: string) => request<void>(`/notes/${id}`, { method: "DELETE" }),
+  summarize: (content: string) =>
+    request<Summary>("/ai/summarize", { method: "POST", body: JSON.stringify({ content }) }),
+  extract: (content: string) =>
+    request<Extracted>("/ai/extract", { method: "POST", body: JSON.stringify({ content }) }),
 };
 
 export { ApiError };

@@ -1,5 +1,20 @@
 basePath: /api/v1
 definitions:
+  ai.Extracted:
+    properties:
+      actionItems:
+        items:
+          type: string
+        type: array
+      dates:
+        items:
+          type: string
+        type: array
+      people:
+        items:
+          type: string
+        type: array
+    type: object
   ai.Organized:
     properties:
       confidence:
@@ -18,6 +33,19 @@ definitions:
         description: task | reminder | note | event
         type: string
     type: object
+  ai.Summary:
+    properties:
+      actionItems:
+        items:
+          type: string
+        type: array
+      keyPoints:
+        items:
+          type: string
+        type: array
+      summary:
+        type: string
+    type: object
   domain.InboxItem:
     properties:
       aiResult: {}
@@ -34,6 +62,21 @@ definitions:
       processingStatus:
         type: string
       source:
+        type: string
+      userId:
+        type: string
+    type: object
+  domain.Note:
+    properties:
+      content:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      updatedAt:
         type: string
       userId:
         type: string
@@ -89,6 +132,13 @@ definitions:
       contentType:
         type: string
       source:
+        type: string
+    type: object
+  httpapi.createNoteReq:
+    properties:
+      content:
+        type: string
+      title:
         type: string
     type: object
   httpapi.createReminderReq:
@@ -150,12 +200,24 @@ definitions:
       password:
         type: string
     type: object
+  httpapi.summarizeReq:
+    properties:
+      content:
+        type: string
+    type: object
   httpapi.tokenResp:
     properties:
       accessToken:
         type: string
       user:
         $ref: '#/definitions/httpapi.userDTO'
+    type: object
+  httpapi.updateNoteReq:
+    properties:
+      content:
+        type: string
+      title:
+        type: string
     type: object
   httpapi.updateReminderReq:
     properties:
@@ -197,6 +259,34 @@ info:
   title: Personal AI Assistant API
   version: "1.0"
 paths:
+  /api/v1/ai/extract:
+    post:
+      consumes:
+      - application/json
+      description: 'Tarik entity: action items, people, dates (SRS 7.8).'
+      parameters:
+      - description: content
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.summarizeReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Extracted'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Extract
+      tags:
+      - ai
   /api/v1/ai/organize:
     post:
       consumes:
@@ -225,6 +315,34 @@ paths:
       security:
       - BearerAuth: []
       summary: Organize
+      tags:
+      - ai
+  /api/v1/ai/summarize:
+    post:
+      consumes:
+      - application/json
+      description: Ringkas content → summary + key points + action items (SRS 7.9).
+      parameters:
+      - description: content
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.summarizeReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Summary'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Summarize
       tags:
       - ai
   /api/v1/auth/login:
@@ -423,6 +541,127 @@ paths:
       summary: Process inbox item
       tags:
       - inbox
+  /api/v1/notes:
+    get:
+      description: Daftar note milik user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Note'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List notes
+      tags:
+      - notes
+    post:
+      consumes:
+      - application/json
+      description: Buat note baru (title boleh kosong; E2E-NOTE-001).
+      parameters:
+      - description: note
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.createNoteReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Note'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Create note
+      tags:
+      - notes
+  /api/v1/notes/{id}:
+    delete:
+      description: Hapus note.
+      parameters:
+      - description: note id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Delete note
+      tags:
+      - notes
+    get:
+      description: Detail note by id.
+      parameters:
+      - description: note id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Note'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Get note
+      tags:
+      - notes
+    patch:
+      consumes:
+      - application/json
+      description: Perbarui title dan/atau content.
+      parameters:
+      - description: note id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: patch
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.updateNoteReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Note'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Update note
+      tags:
+      - notes
   /api/v1/reminders:
     get:
       description: Seluruh reminder user (terdekat dulu).

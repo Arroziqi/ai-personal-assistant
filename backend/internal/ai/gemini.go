@@ -12,7 +12,7 @@ import (
 )
 
 // Gemini adalah client Google Gemini (ADR-006) lewat REST API.
-// Prompt meminta output JSON terstruktur; response divalidasi sebelum dipakai
+// Setiap response minta output JSON terstruktur; hasil divalidasi sebelum dipakai
 // (Constitution 16, 13).
 type Gemini struct {
 	apiKey string
@@ -24,7 +24,7 @@ func NewGemini(apiKey, model string) *Gemini {
 	return &Gemini{
 		apiKey: apiKey,
 		model:  model,
-		http:   &http.Client{Timeout: 20 * time.Second},
+		http:   &http.Client{Timeout: 30 * time.Second},
 	}
 }
 
@@ -44,13 +44,31 @@ If a required detail (like a date/time for a reminder) is missing or ambiguous,
 set confidence below 0.8 so the user can confirm.
 Message: `
 
+const summarizePrompt = `Summarize the following content. Return ONLY JSON:
+{
+  "summary": "<1-3 sentence summary>",
+  "keyPoints": ["<bullet point>", "..."],
+  "actionItems": ["<action derived strictly from content>", "..."]
+}
+Only include action items actually implied by the content; never fabricate.
+Content: `
+
+const extractPrompt = `Extract structured entities from the content. Return ONLY JSON:
+{
+  "actionItems": ["<action>", "..."],
+  "people": ["<person name>", "..."],
+  "dates": ["<date reference as written>", "..."]
+}
+Only include entities explicitly present. Never invent.
+Content: `
+
 type geminiReq struct {
 	Contents         []geminiContent `json:"contents"`
 	GenerationConfig genConfig       `json:"generationConfig"`
 }
 
 type genConfig struct {
-	ResponseMIMEType string `json:"responseMimeType"`
+	ResponseMIMEType string  `json:"responseMimeType"`
 	Temperature      float64 `json:"temperature"`
 }
 
@@ -71,15 +89,17 @@ type geminiResp struct {
 	} `json:"error"`
 }
 
-func (g *Gemini) Organize(ctx context.Context, text string) (*Organized, error) {
+// generate mengirim prompt dan mengembalikan raw JSON dari Gemini.
+func (g *Gemini) generate(ctx context.Context, prompt string) ([]byte, error) {
 	if g.apiKey == "" {
 		return nil, errors.New("gemini api key not configured")
 	}
 	body := geminiReq{
-		Contents: []geminiContent{{Parts: []map[string]string{
-			{"text": organizePrompt + text},
-		}}},
-		GenerationConfig: genConfig{ResponseMIMEType: "application/json", Temperature: 0.2},
+		Contents: []geminiContent{{Parts: []map[string]string{{"text": prompt}}}},
+		GenerationConfig: genConfig{
+			ResponseMIMEType: "application/json",
+			Temperature:      0.2,
+		},
 	}
 	payload, _ := json.Marshal(body)
 
@@ -114,11 +134,41 @@ func (g *Gemini) Organize(ctx context.Context, text string) (*Organized, error) 
 	if len(gr.Candidates) == 0 || len(gr.Candidates[0].Content.Parts) == 0 {
 		return nil, errors.New("gemini returned no content")
 	}
+	return []byte(gr.Candidates[0].Content.Parts[0].Text), nil
+}
 
-	rawOut := gr.Candidates[0].Content.Parts[0].Text
+func (g *Gemini) Organize(ctx context.Context, text string) (*Organized, error) {
+	raw, err := g.generate(ctx, organizePrompt+text)
+	if err != nil {
+		return nil, err
+	}
 	var out Organized
-	if err := json.Unmarshal([]byte(rawOut), &out); err != nil {
+	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, fmt.Errorf("invalid structured output: %w", err)
+	}
+	return &out, nil
+}
+
+func (g *Gemini) Summarize(ctx context.Context, content string) (*Summary, error) {
+	raw, err := g.generate(ctx, summarizePrompt+content)
+	if err != nil {
+		return nil, err
+	}
+	var out Summary
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("invalid summary output: %w", err)
+	}
+	return &out, nil
+}
+
+func (g *Gemini) Extract(ctx context.Context, content string) (*Extracted, error) {
+	raw, err := g.generate(ctx, extractPrompt+content)
+	if err != nil {
+		return nil, err
+	}
+	var out Extracted
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("invalid extract output: %w", err)
 	}
 	return &out, nil
 }
