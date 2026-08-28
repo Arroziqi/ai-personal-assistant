@@ -40,6 +40,16 @@ export type AiResult = {
   priority?: string;
 };
 
+export type Reminder = {
+  id: string;
+  userId: string;
+  title: string;
+  remindAt: string;
+  taskId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 const TOKEN_KEY = "ai_assistant_token";
 
 export function getToken(): string | null {
@@ -108,6 +118,14 @@ export const api = {
     request<InboxItem>("/inbox", { method: "POST", body: JSON.stringify({ content, source, contentType: "text" }) }),
   processInbox: (id: string) => request<InboxItem>(`/inbox/${id}/process`, { method: "POST" }),
   deleteInbox: (id: string) => request<void>(`/inbox/${id}`, { method: "DELETE" }),
+  organize: (text: string) =>
+    request<AiResult>("/ai/organize", { method: "POST", body: JSON.stringify({ text }) }),
+  createReminder: (title: string, remindAt: string, taskId?: string) =>
+    request<Reminder>("/reminders", {
+      method: "POST",
+      body: JSON.stringify({ title, remindAt, taskId }),
+    }),
+  listUpcomingReminders: () => request<Reminder[]>("/reminders/upcoming"),
 };
 
 export { ApiError };
