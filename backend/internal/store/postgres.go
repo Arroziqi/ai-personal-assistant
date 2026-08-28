@@ -36,6 +36,12 @@ func New(ctx context.Context, dbURL string) (*Postgres, error) {
 
 func (p *Postgres) Close() { p.pool.Close() }
 
+// Exec menjalankan statement SQL (dipakai test/ops).
+func (p *Postgres) Exec(ctx context.Context, sql string) (int64, error) {
+	tag, err := p.pool.Exec(ctx, sql)
+	return tag.RowsAffected(), err
+}
+
 func (p *Postgres) migrate(ctx context.Context) error {
 	const schema = `
 CREATE TABLE IF NOT EXISTS users (

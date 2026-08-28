@@ -1,0 +1,332 @@
+package httpapi_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/config"
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/httpapi"
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+)
+
+// mockAI implements ai.Client — deterministic scripted responses (black-box AI mock).
+type mockAI struct{}
+
+func (mockAI) Organize(_ context.Context, text string) (*ai.Organized, error) {
+	if strings.Contains(text, "sometime") {
+		return &ai.Organized{Intent: "create_reminder", Confidence: 0.5, Title: "Reminder", Type: "reminder"}, nil
+	}
+	return &ai.Organized{Intent: "create_reminder", Confidence: 0.95, Title: "Call Budi", DueDate: "2026-09-02", DueTime: "10:00", Type: "reminder"}, nil
+}
+
+var base string
+
+func TestMain(m *testing.M) {
+	dbURL := os.Getenv("TEST_DB_URL")
+	if dbURL == "" {
+		dbURL = "postgres://localhost:5432/aiassist_test?sslmode=disable"
+	}
+	ctx := context.Background()
+	st, err := store.New(ctx, dbURL)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "integration db unavailable:", err)
+		os.Exit(1)
+	}
+	if _, err := st.Exec(ctx, "TRUNCATE tasks, notes, users RESTART IDENTITY CASCADE"); err != nil {
+		fmt.Fprintln(os.Stderr, "reset db:", err)
+		os.Exit(1)
+	}
+	cfg := config.Load()
+	cfg.JWTSecret = "test-secret"
+
+	ts := httptest.NewServer(httpapi.NewServer(st, cfg, mockAI{}).Routes())
+	base = ts.URL + "/api/v1"
+	code := m.Run()
+	ts.Close()
+	st.Close()
+	os.Exit(code)
+}
+
+// ---------- helpers ----------
+
+type tokenResp struct {
+	AccessToken string `json:"accessToken"`
+	User        struct {
+		ID    string `json:"id"`
+		Name  string `json:"name"`
+		Email string `json:"email"`
+	}
+}
+
+func do(method, path, token string, body any) (int, []byte) {
+	var buf bytes.Buffer
+	if body != nil {
+		_ = json.NewEncoder(&buf).Encode(body)
+	}
+	req, _ := http.NewRequest(method, base+path, &buf)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	var out bytes.Buffer
+	out.ReadFrom(res.Body)
+	return res.StatusCode, out.Bytes()
+}
+
+func register(t *testing.T, email string) (tokenResp, error) {
+	t.Helper()
+	status, body := do("POST", "/auth/register", "", map[string]string{
+		"name": "E2E User", "email": email, "password": "ValidPassword123!",
+	})
+	if status != http.StatusOK {
+		return tokenResp{}, fmt.Errorf("register status %d: %s", status, body)
+	}
+	var tr tokenResp
+	if err := json.Unmarshal(body, &tr); err != nil {
+		return tokenResp{}, err
+	}
+	return tr, nil
+}
+
+func login(t *testing.T, email string) (tokenResp, error) {
+	t.Helper()
+	status, body := do("POST", "/auth/login", "", map[string]string{
+		"email": email, "password": "ValidPassword123!",
+	})
+	if status != http.StatusOK {
+		return tokenResp{}, fmt.Errorf("login status %d: %s", status, body)
+	}
+	var tr tokenResp
+	if err := json.Unmarshal(body, &tr); err != nil {
+		return tokenResp{}, err
+	}
+	return tr, nil
+}
+
+// ---------- E2E-AUTH ----------
+
+func TestAuthFlow(t *testing.T) {
+	email := fmt.Sprintf("auth%d@example.test", os.Getpid())
+
+	// E2E-AUTH-002: registration validation — no account on invalid data
+	status, _ := do("POST", "/auth/register", "", map[string]string{"name": "", "email": "bad", "password": "x"})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("E2E-AUTH-002 want 422, got %d", status)
+	}
+
+	// E2E-AUTH-001: register → authenticated w/ token
+	tr, err := register(t, email)
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	if tr.AccessToken == "" || tr.User.Email != email {
+		t.Fatalf("E2E-AUTH-001 bad register resp: %+v", tr)
+	}
+
+	// duplicate register → 409 (data integrity)
+	status, _ = do("POST", "/auth/register", "", map[string]string{"name": "dup", "email": email, "password": "ValidPassword123!"})
+	if status != http.StatusConflict {
+		t.Fatalf("duplicate register want 409, got %d", status)
+	}
+
+	// E2E-AUTH-004: invalid login → 401, tetap unauthenticated
+	status, _ = do("POST", "/auth/login", "", map[string]string{"email": email, "password": "wrongpass123!"})
+	if status != http.StatusUnauthorized {
+		t.Fatalf("E2E-AUTH-004 want 401, got %d", status)
+	}
+
+	// E2E-AUTH-003: valid login → authenticated, protected data reachable
+	loginInfo, err := login(t, email)
+	if err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	status, _ = do("GET", "/tasks", loginInfo.AccessToken, nil)
+	if status != http.StatusOK {
+		t.Fatalf("E2E-AUTH-003 protected access want 200, got %d", status)
+	}
+
+	// refresh session → token baru
+	status, _ = do("POST", "/auth/refresh", loginInfo.AccessToken, nil)
+	if status != http.StatusOK {
+		t.Fatalf("refresh want 200, got %d", status)
+	}
+
+	// E2E-AUTH-006: logout → 204
+	status, _ = do("POST", "/auth/logout", loginInfo.AccessToken, nil)
+	if status != http.StatusNoContent {
+		t.Fatalf("logout want 204, got %d", status)
+	}
+}
+
+// E2E-AUTH-005: token (session) reusable lintas request utk data terproteksi.
+func TestAuthSessionTokenReuse(t *testing.T) {
+	tr, err := register(t, fmt.Sprintf("reuse%d@example.test", os.Getpid()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, _ := do("GET", "/tasks", tr.AccessToken, nil)
+	if status != http.StatusOK {
+		t.Fatalf("E2E-AUTH-005 want 200, got %d", status)
+	}
+}
+
+// ---------- E2E-SEC ----------
+
+func TestSecurityIsolation(t *testing.T) {
+	// E2E-SEC-001: protected data requires authentication
+	status, _ := do("GET", "/tasks", "", nil)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("E2E-SEC-001 want 401, got %d", status)
+	}
+	status, _ = do("GET", "/tasks", "not-a-real-token", nil)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("E2E-SEC-001 invalid token want 401, got %d", status)
+	}
+
+	// E2E-SEC-002: user B cannot access user A's task
+	ua, errA := register(t, fmt.Sprintf("seca%d@example.test", os.Getpid()))
+	ub, errB := register(t, fmt.Sprintf("secb%d@example.test", os.Getpid()))
+	if errA != nil || errB != nil {
+		t.Fatal(errA, errB)
+	}
+	status, body := do("POST", "/tasks", ua.AccessToken, map[string]string{"title": "secret of A"})
+	var task struct{ ID string `json:"id"` }
+	if err := json.Unmarshal(body, &task); err != nil || task.ID == "" {
+		t.Fatalf("create task A failed: %s", body)
+	}
+	status, _ = do("GET", "/tasks/"+task.ID, ub.AccessToken, nil)
+	if status != http.StatusNotFound {
+		t.Fatalf("E2E-SEC-002 B accessing A's task want 404, got %d", status)
+	}
+}
+
+// ---------- E2E-TASK ----------
+
+func TestTaskCRUD(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("task%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+
+	// E2E-TASK-001: create task
+	status, body := do("POST", "/tasks", tok, map[string]string{"title": "Prepare portfolio", "priority": "high"})
+	if status != http.StatusCreated {
+		t.Fatalf("E2E-TASK-001 create want 201, got %d: %s", status, body)
+	}
+	var task struct{ ID string `json:"id"` }
+	json.Unmarshal(body, &task)
+
+	// validation: no title → 422
+	status, _ = do("POST", "/tasks", tok, map[string]string{"priority": "high"})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("E2E-TASK-001 validation want 422, got %d", status)
+	}
+
+	// E2E-TASK-002: view detail
+	status, body = do("GET", "/tasks/"+task.ID, tok, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte("Prepare portfolio")) {
+		t.Fatalf("E2E-TASK-002 detail failed: %d %s", status, body)
+	}
+
+	// E2E-TASK-003: edit title
+	status, body = do("PATCH", "/tasks/"+task.ID, tok, map[string]string{"title": "Prepare portfolio v2"})
+	if status != http.StatusOK || !bytes.Contains(body, []byte("v2")) {
+		t.Fatalf("E2E-TASK-003 edit failed: %d %s", status, body)
+	}
+
+	// E2E-TASK-005: complete
+	status, body = do("PATCH", "/tasks/"+task.ID, tok, map[string]string{"status": "completed"})
+	if status != http.StatusOK || !bytes.Contains(body, []byte(`"completed"`)) {
+		t.Fatalf("E2E-TASK-005 complete failed: %d %s", status, body)
+	}
+
+	// E2E-TASK-006: reopen (todo, tak completed)
+	status, body = do("PATCH", "/tasks/"+task.ID, tok, map[string]string{"status": "todo"})
+	if status != http.StatusOK || bytes.Contains(body, []byte(`"completed"`)) {
+		t.Fatalf("E2E-TASK-006 reopen failed: %d %s", status, body)
+	}
+
+	// E2E-TASK-007: delete
+	status, _ = do("DELETE", "/tasks/"+task.ID, tok, nil)
+	if status != http.StatusNoContent {
+		t.Fatalf("E2E-TASK-007 want 204, got %d", status)
+	}
+
+	// E2E-DATA-003: deleted not visible
+	status, _ = do("GET", "/tasks/"+task.ID, tok, nil)
+	if status != http.StatusNotFound {
+		t.Fatalf("E2E-DATA-003 deleted want 404, got %d", status)
+	}
+}
+
+// ---------- E2E-AI ----------
+
+func TestAIOrganizeFlow(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("ai%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+
+	// E2E-CAPTURE-002: NL → structured output (mock ai deterministic)
+	status, body := do("POST", "/ai/organize", tok, map[string]string{"text": "Call Budi tomorrow at 10 AM"})
+	if status != http.StatusOK {
+		t.Fatalf("organize want 200, got %d: %s", status, body)
+	}
+	var o ai.Organized
+	if err := json.Unmarshal(body, &o); err != nil || o.Intent == "" {
+		t.Fatalf("E2E-CAPTURE-002 structured invalid: %s", body)
+	}
+
+	// E2E-CAPTURE-004/005: low confidence → requiresConfirmation
+	status, body = do("POST", "/ai/organize", tok, map[string]string{"text": "sometime next week"})
+	if status != http.StatusOK {
+		t.Fatalf("organize low-conf want 200, got %d", status)
+	}
+	json.Unmarshal(body, &o)
+	if !o.RequiresConfirmation() {
+		t.Fatal("E2E-CAPTURE-004 ambiguous should require confirmation")
+	}
+
+	// empty text → validation
+	status, _ = do("POST", "/ai/organize", tok, map[string]string{"text": ""})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("organize empty want 422, got %d", status)
+	}
+
+	// unauthorized → 401
+	status, _ = do("POST", "/ai/organize", "", map[string]string{"text": "x"})
+	if status != http.StatusUnauthorized {
+		t.Fatalf("organize unauth want 401, got %d", status)
+	}
+}
+
+// E2E-AI-ERROR-001: AI service unavailable → 503, data utuh.
+// Diliput di ai_handler_test.go (unit, tanpa DB).
+
+// ---------- CORS (web client) ----------
+
+func TestCORS(t *testing.T) {
+	req, _ := http.NewRequest(http.MethodOptions, base+"/auth/login", nil)
+	req.Header.Set("Origin", "http://localhost:3000")
+	req.Header.Set("Access-Control-Request-Method", "POST")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("CORS preflight want 204, got %d", res.StatusCode)
+	}
+	if res.Header.Get("Access-Control-Allow-Origin") == "" {
+		t.Fatal("CORS missing allow-origin")
+	}
+}
