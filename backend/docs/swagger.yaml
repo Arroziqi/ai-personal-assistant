@@ -77,6 +77,23 @@ definitions:
       userId:
         type: string
     type: object
+  domain.Integration:
+    properties:
+      createdAt:
+        type: string
+      externalAccountId:
+        type: string
+      id:
+        type: string
+      provider:
+        type: string
+      status:
+        type: string
+      updatedAt:
+        type: string
+      userId:
+        type: string
+    type: object
   domain.Note:
     properties:
       content:
@@ -223,6 +240,13 @@ definitions:
       name:
         type: string
       password:
+        type: string
+    type: object
+  httpapi.setIntegrationReq:
+    properties:
+      externalAccountId:
+        type: string
+      status:
         type: string
     type: object
   httpapi.summarizeReq:
@@ -628,6 +652,52 @@ paths:
       summary: Process inbox item
       tags:
       - inbox
+  /api/v1/integrations:
+    get:
+      description: Daftar integration aktif (status connected/disconnected) (SRS 14).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Integration'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List integrations
+      tags:
+      - integrations
+  /api/v1/integrations/{provider}:
+    patch:
+      consumes:
+      - application/json
+      description: Tandai integration connected/disconnected (SRS 14, E2E-TELEGRAM-001/002).
+      parameters:
+      - description: provider (telegram)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.setIntegrationReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Integration'
+      security:
+      - BearerAuth: []
+      summary: Set integration status
+      tags:
+      - integrations
   /api/v1/notes:
     get:
       description: Daftar note milik user.

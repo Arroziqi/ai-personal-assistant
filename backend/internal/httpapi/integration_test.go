@@ -664,6 +664,49 @@ func TestSearch(t *testing.T) {
 	}
 }
 
+// ---------- E2E-SETTINGS / INTEGRATIONS ----------
+
+func TestSettingsIntegrations(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("sett%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+
+	// GET → telegram disconnected (default)
+	status, body := do("GET", "/integrations", tok, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte("telegram")) {
+		t.Fatalf("GET integrations want telegram, got %d %s", status, body)
+	}
+
+	// PATCH connect (E2E-TELEGRAM-001 style, E2E-SETTINGS-003)
+	status, body = do("PATCH", "/integrations/telegram", tok, map[string]string{"status": "connected", "externalAccountId": "tg-123"})
+	if status != http.StatusOK || !bytes.Contains(body, []byte(`"connected"`)) {
+		t.Fatalf("connect telegram want connected, got %d %s", status, body)
+	}
+
+	// GET → connected terlihat
+	status, body = do("GET", "/integrations", tok, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte(`"connected"`)) {
+		t.Fatalf("E2E-SETTINGS-003 status not shown: %d %s", status, body)
+	}
+
+	// PATCH disconnect (E2E-TELEGRAM-002)
+	status, body = do("PATCH", "/integrations/telegram", tok, map[string]string{"status": "disconnected"})
+	if status != http.StatusOK || !bytes.Contains(body, []byte(`"disconnected"`)) {
+		t.Fatalf("disconnect telegram want disconnected, got %d %s", status, body)
+	}
+
+	// invalid status -> 422
+	status, _ = do("PATCH", "/integrations/telegram", tok, map[string]string{"status": "bogus"})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("bogus status want 422, got %d", status)
+	}
+
+	// auth -> 401
+	status, _ = do("GET", "/integrations", "", nil)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("integrations unauth want 401, got %d", status)
+	}
+}
+
 // ---------- CORS (web client) ----------
 
 func TestCORS(t *testing.T) {

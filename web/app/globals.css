@@ -24,7 +24,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root,
+  .dark {
     --background: #0a0a0a;
     --foreground: #fafafa;
     --surface: #18181b;
@@ -34,6 +35,18 @@
     --danger: #ef4444;
     --success: #22c55e;
   }
+}
+
+/* Manual dark toggle (E2E-SETTINGS-002) */
+html.dark {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --surface: #18181b;
+  --line: #27272a;
+  --muted: #a1a1aa;
+  --primary: #3b82f6;
+  --danger: #ef4444;
+  --success: #22c55e;
 }
 
 body {

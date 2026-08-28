@@ -88,6 +88,16 @@ export type SearchResult = {
   reminders: Reminder[];
 };
 
+export type Integration = {
+  id: string;
+  userId: string;
+  provider: string;
+  externalAccountId?: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 const TOKEN_KEY = "ai_assistant_token";
 
 export function getToken(): string | null {
@@ -178,6 +188,12 @@ export const api = {
     request<ChatResp>("/ai/chat", { method: "POST", body: JSON.stringify({ message, conversationId }) }),
   listConversations: () => request<Conversation[]>("/conversations"),
   search: (q: string) => request<SearchResult>(`/search?q=${encodeURIComponent(q)}`),
+  listIntegrations: () => request<Integration[]>("/integrations"),
+  setIntegration: (provider: string, status: string, externalAccountId?: string) =>
+    request<Integration>(`/integrations/${provider}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, externalAccountId }),
+    }),
 };
 
 export { ApiError };

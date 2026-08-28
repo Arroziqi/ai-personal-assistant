@@ -66,6 +66,11 @@ func (s *Server) Routes() http.Handler {
 	searchH := SearchHandler{store: s.store}
 	mux.HandleFunc("GET /api/v1/search", Auth(s.cfg.JWTSecret, searchH.Search))
 
+	// Integrations (protected)
+	integH := IntegrationHandler{store: s.store}
+	mux.HandleFunc("GET /api/v1/integrations", Auth(s.cfg.JWTSecret, integH.List))
+	mux.HandleFunc("PATCH /api/v1/integrations/{provider}", Auth(s.cfg.JWTSecret, integH.Update))
+
 	// Inbox (protected)
 	inboxH := InboxHandler{store: s.store, ai: s.ai}
 	mux.HandleFunc("GET /api/v1/inbox", Auth(s.cfg.JWTSecret, inboxH.List))

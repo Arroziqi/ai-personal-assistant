@@ -102,3 +102,21 @@ type Message struct {
 	Text           string `json:"text"`
 	CreatedAt      string `json:"createdAt"`
 }
+
+// Integration status (SRS 18)
+const (
+	IntegrationConnected    = "connected"
+	IntegrationDisconnected = "disconnected"
+)
+
+// Integration (SRS 18)
+type Integration struct {
+	ID                 string  `json:"id"`
+	UserID             string  `json:"userId"`
+	Provider           string  `json:"provider"`
+	ExternalAccountID  string  `json:"externalAccountId,omitempty"`
+	Status             string  `json:"status"`
+	AccessTokenRef     string  `json:"-"`
+	CreatedAt          string  `json:"createdAt"`
+	UpdatedAt          string  `json:"updatedAt"`
+}

@@ -530,6 +530,80 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/integrations": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Daftar integration aktif (status connected/disconnected) (SRS 14).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "integrations"
+                ],
+                "summary": "List integrations",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/domain.Integration"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/integrations/{provider}": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Tandai integration connected/disconnected (SRS 14, E2E-TELEGRAM-001/002).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "integrations"
+                ],
+                "summary": "Set integration status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "provider (telegram)",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "status",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.setIntegrationReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Integration"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/notes": {
             "get": {
                 "security": [
@@ -1260,6 +1334,32 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.Integration": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "externalAccountId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
         "domain.Note": {
             "type": "object",
             "properties": {
@@ -1485,6 +1585,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "httpapi.setIntegrationReq": {
+            "type": "object",
+            "properties": {
+                "externalAccountId": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
