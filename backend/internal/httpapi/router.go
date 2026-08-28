@@ -50,6 +50,13 @@ func (s *Server) Routes() http.Handler {
 		mux.HandleFunc("POST /api/v1/ai/organize", Auth(s.cfg.JWTSecret, aiH.Organize))
 	}
 
+	// Inbox (protected)
+	inboxH := InboxHandler{store: s.store, ai: s.ai}
+	mux.HandleFunc("GET /api/v1/inbox", Auth(s.cfg.JWTSecret, inboxH.List))
+	mux.HandleFunc("POST /api/v1/inbox", Auth(s.cfg.JWTSecret, inboxH.Create))
+	mux.HandleFunc("POST /api/v1/inbox/{id}/process", Auth(s.cfg.JWTSecret, inboxH.Process))
+	mux.HandleFunc("DELETE /api/v1/inbox/{id}", Auth(s.cfg.JWTSecret, inboxH.Delete))
+
 	// Swagger UI (backend/docs generated via `swag init`)
 	mux.Handle("GET /swagger/", httpSwagger.WrapHandler)
 

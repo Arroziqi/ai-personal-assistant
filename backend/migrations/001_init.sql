@@ -35,3 +35,16 @@ CREATE TABLE IF NOT EXISTS notes (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_notes_user ON notes(user_id);
+
+CREATE TABLE IF NOT EXISTS inbox_items (
+    id                TEXT PRIMARY KEY,
+    user_id           TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    source            TEXT NOT NULL,
+    content           TEXT NOT NULL,
+    content_type      TEXT NOT NULL DEFAULT 'text',
+    processing_status TEXT NOT NULL DEFAULT 'unprocessed',
+    ai_result         JSONB,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    processed_at      TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_inbox_user ON inbox_items(user_id);

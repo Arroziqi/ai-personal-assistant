@@ -18,6 +18,28 @@ export type Task = {
   completedAt?: string;
 };
 
+export type InboxItem = {
+  id: string;
+  userId: string;
+  source: string;
+  content: string;
+  contentType: string;
+  processingStatus: string;
+  aiResult?: AiResult;
+  createdAt: string;
+  processedAt?: string;
+};
+
+export type AiResult = {
+  intent?: string;
+  confidence?: number;
+  title?: string;
+  type?: string;
+  dueDate?: string;
+  dueTime?: string;
+  priority?: string;
+};
+
 const TOKEN_KEY = "ai_assistant_token";
 
 export function getToken(): string | null {
@@ -81,6 +103,11 @@ export const api = {
   completeTask: (id: string) =>
     request<Task>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) }),
   deleteTask: (id: string) => request<void>(`/tasks/${id}`, { method: "DELETE" }),
+  listInbox: () => request<InboxItem[]>("/inbox"),
+  createInbox: (content: string, source = "ios") =>
+    request<InboxItem>("/inbox", { method: "POST", body: JSON.stringify({ content, source, contentType: "text" }) }),
+  processInbox: (id: string) => request<InboxItem>(`/inbox/${id}/process`, { method: "POST" }),
+  deleteInbox: (id: string) => request<void>(`/inbox/${id}`, { method: "DELETE" }),
 };
 
 export { ApiError };

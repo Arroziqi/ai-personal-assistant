@@ -312,6 +312,65 @@ func TestAIOrganizeFlow(t *testing.T) {
 // E2E-AI-ERROR-001: AI service unavailable → 503, data utuh.
 // Diliput di ai_handler_test.go (unit, tanpa DB).
 
+// ---------- E2E-INBOX ----------
+
+func TestInboxCaptureFlow(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("inbox%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+
+	// E2E-CAPTURE-001 / E2E-INBOX-001: text capture → inbox item unprocessed
+	status, body := do("POST", "/inbox", tok, map[string]string{"content": "Buy a new MacBook charger", "source": "ios", "contentType": "text"})
+	if status != http.StatusCreated {
+		t.Fatalf("E2E-CAPTURE-001 create want 201, got %d: %s", status, body)
+	}
+	var item struct {
+		ID               string `json:"id"`
+		ProcessingStatus string `json:"processingStatus"`
+	}
+	json.Unmarshal(body, &item)
+	if item.ProcessingStatus != "unprocessed" {
+		t.Fatalf("capture should start unprocessed, got %q", item.ProcessingStatus)
+	}
+
+	// E2E-INBOX-001: list menampilkan capture
+	status, body = do("GET", "/inbox", tok, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte("MacBook")) {
+		t.Fatalf("E2E-INBOX-001 list failed: %d %s", status, body)
+	}
+
+	// E2E-INBOX-002: AI process capture → terstruktur + processed
+	status, body = do("POST", "/inbox/"+item.ID+"/process", tok, nil)
+	if status != http.StatusOK {
+		t.Fatalf("E2E-INBOX-002 process want 200, got %d: %s", status, body)
+	}
+	if !bytes.Contains(body, []byte(`"processed"`)) || !bytes.Contains(body, []byte("Call Budi")) {
+		t.Fatalf("E2E-INBOX-002 processed+aiResult missing: %s", body)
+	}
+
+	// item tak ditemukan → 404 (data integrity)
+	status, _ = do("POST", "/inbox/nonexistent/process", tok, nil)
+	if status != http.StatusNotFound {
+		t.Fatalf("process missing item want 404, got %d", status)
+	}
+
+	// validation: no content → 422
+	status, _ = do("POST", "/inbox", tok, map[string]string{"content": ""})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("inbox empty want 422, got %d", status)
+	}
+
+	// E2E-INBOX-004: delete inbox item
+	status, _ = do("DELETE", "/inbox/"+item.ID, tok, nil)
+	if status != http.StatusNoContent {
+		t.Fatalf("E2E-INBOX-004 want 204, got %d", status)
+	}
+	// deleted tidak tampil (E2E-DATA-003-like)
+	status, body = do("GET", "/inbox", tok, nil)
+	if status != http.StatusOK || bytes.Contains(body, []byte("MacBook")) {
+		t.Fatalf("deleted inbox item still visible: %d %s", status, body)
+	}
+}
+
 // ---------- CORS (web client) ----------
 
 func TestCORS(t *testing.T) {

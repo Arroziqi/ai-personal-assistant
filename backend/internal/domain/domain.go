@@ -1,5 +1,6 @@
 package domain
 
+
 // Task status & priority (SRS 7.14)
 const (
 	TaskStatusTodo       = "todo"
@@ -48,3 +49,22 @@ type Note struct {
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
 }
+
+// InboxItem (SRS 17)
+type InboxItem struct {
+	ID               string  `json:"id"`
+	UserID           string  `json:"userId"`
+	Source           string  `json:"source"`
+	Content          string  `json:"content"`
+	ContentType      string  `json:"contentType"`
+	ProcessingStatus string  `json:"processingStatus"`
+	AIResult         any     `json:"aiResult,omitempty"`
+	CreatedAt        string  `json:"createdAt"`
+	ProcessedAt      *string `json:"processedAt,omitempty"`
+}
+
+// Inbox processing status (SRS 17)
+const (
+	InboxUnprocessed = "unprocessed"
+	InboxProcessed   = "processed"
+)

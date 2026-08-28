@@ -18,6 +18,26 @@ definitions:
         description: task | reminder | note | event
         type: string
     type: object
+  domain.InboxItem:
+    properties:
+      aiResult: {}
+      content:
+        type: string
+      contentType:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      processedAt:
+        type: string
+      processingStatus:
+        type: string
+      source:
+        type: string
+      userId:
+        type: string
+    type: object
   domain.Task:
     properties:
       completedAt:
@@ -43,6 +63,15 @@ definitions:
       updatedAt:
         type: string
       userId:
+        type: string
+    type: object
+  httpapi.createInboxReq:
+    properties:
+      content:
+        type: string
+      contentType:
+        type: string
+      source:
         type: string
     type: object
   httpapi.createTaskReq:
@@ -265,6 +294,102 @@ paths:
       summary: Health check
       tags:
       - health
+  /api/v1/inbox:
+    get:
+      description: Daftar capture milik user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.InboxItem'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List inbox items
+      tags:
+      - inbox
+    post:
+      consumes:
+      - application/json
+      description: Simpan capture baru (unprocessed).
+      parameters:
+      - description: capture
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.createInboxReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.InboxItem'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Create inbox item (capture)
+      tags:
+      - inbox
+  /api/v1/inbox/{id}:
+    delete:
+      description: Hapus capture.
+      parameters:
+      - description: inbox item id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Delete inbox item
+      tags:
+      - inbox
+  /api/v1/inbox/{id}/process:
+    post:
+      description: |-
+        Jalankan AI utk capture, simpan hasil terstruktur, tandai processed.
+        AI TIDAK langsung memutasi data lain (SRS 19/20).
+      parameters:
+      - description: inbox item id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.InboxItem'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Process inbox item
+      tags:
+      - inbox
   /api/v1/tasks:
     get:
       description: Daftar task milik user (opsional filter ?status=).
