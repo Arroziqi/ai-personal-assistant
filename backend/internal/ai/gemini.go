@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -61,6 +62,23 @@ const extractPrompt = `Extract structured entities from the content. Return ONLY
 }
 Only include entities explicitly present. Never invent.
 Content: `
+
+const chatPrompt = `You are the user's personal assistant. Answer the user's question using ONLY
+the provided user context. This context lists real tasks, notes, reminders, and
+data belonging to the user.
+
+CRITICAL RULES:
+- Never claim that a task, note, reminder, or fact exists unless it is present in the provided context.
+- If info is not in context, say you don't have that information. Do NOT fabricate.
+- Keep answers concise and useful.
+
+User context:
+{PREFIX context}
+Conversation history (most recent last):
+{HISTORY}
+User question: {MESSAGE}
+
+Return ONLY JSON: {"reply": "<your answer>"}`
 
 type geminiReq struct {
 	Contents         []geminiContent `json:"contents"`
@@ -171,4 +189,30 @@ func (g *Gemini) Extract(ctx context.Context, content string) (*Extracted, error
 		return nil, fmt.Errorf("invalid extract output: %w", err)
 	}
 	return &out, nil
+}
+
+func (g *Gemini) Chat(ctx context.Context, req ChatRequest) (*ChatReply, error) {
+	prompt := strings.ReplaceAll(chatPrompt, "{PREFIX context}", req.Context)
+	prompt = strings.ReplaceAll(prompt, "{HISTORY}", historyString(req.History))
+	prompt = strings.ReplaceAll(prompt, "{MESSAGE}", req.Message)
+	raw, err := g.generate(ctx, prompt)
+	if err != nil {
+		return nil, err
+	}
+	var out ChatReply
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("invalid chat output: %w", err)
+	}
+	return &out, nil
+}
+
+func historyString(h []ChatMessage) string {
+	if len(h) == 0 {
+		return "(none)"
+	}
+	var sb strings.Builder
+	for _, m := range h {
+		sb.WriteString(m.Role + ": " + m.Text + "\n")
+	}
+	return sb.String()
 }

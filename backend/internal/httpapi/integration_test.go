@@ -43,6 +43,13 @@ func (mockAI) Extract(_ context.Context, content string) (*ai.Extracted, error) 
 	return &ai.Extracted{ActionItems: []string{}, People: []string{}, Dates: []string{}}, nil
 }
 
+func (mockAI) Chat(_ context.Context, req ai.ChatRequest) (*ai.ChatReply, error) {
+	if strings.Contains(strings.ToLower(req.Message), "tax report") {
+		return &ai.ChatReply{Reply: "I don't have information about a tax report in your data."}, nil
+	}
+	return &ai.ChatReply{Reply: "I'll help with that."}, nil
+}
+
 var base string
 
 func TestMain(m *testing.M) {
@@ -555,6 +562,57 @@ func joinLower(s []string) []string {
 		out[i] = strings.ToLower(x)
 	}
 	return out
+}
+
+// ---------- E2E-ASSISTANT ----------
+
+func TestAssistantChat(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("chat%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+
+	// E2E-ASSISTANT-001/003: chat → jawab + conversation tersimpan
+	status, body := do("POST", "/ai/chat", tok, map[string]string{"message": "What should I focus on today?"})
+	if status != http.StatusOK {
+		t.Fatalf("E2E-ASSISTANT-003 want 200, got %d: %s", status, body)
+	}
+	var resp struct {
+		Reply          string `json:"reply"`
+		ConversationID string `json:"conversationId"`
+	}
+	json.Unmarshal(body, &resp)
+	if resp.Reply == "" || resp.ConversationID == "" {
+		t.Fatalf("E2E-ASSISTANT-001 bad response: %s", body)
+	}
+
+	// reuse conversation → tetap 200
+	status, _ = do("POST", "/ai/chat", tok, map[string]string{"message": "and after that?", "conversationId": resp.ConversationID})
+	if status != http.StatusOK {
+		t.Fatalf("chat reuse conversation want 200, got %d", status)
+	}
+
+	// E2E-ASSISTANT-007 / E2E-AI-DATA-002: tak mengarang data (mock balas no-info utk tax report)
+	status, body = do("POST", "/ai/chat", tok, map[string]string{"message": "When should I prepare my tax report?"})
+	if status != http.StatusOK || !bytes.Contains(body, []byte("don't have information")) {
+		t.Fatalf("E2E-ASSISTANT-007 no-fabrication failed: %d %s", status, body)
+	}
+
+	// conversations list
+	status, body = do("GET", "/conversations", tok, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte(resp.ConversationID)) {
+		t.Fatalf("conversations list want 200 + id, got %d %s", status, body)
+	}
+
+	// validation: empty message → 422
+	status, _ = do("POST", "/ai/chat", tok, map[string]string{"message": ""})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("chat empty want 422, got %d", status)
+	}
+
+	// auth: unauthorized → 401
+	status, _ = do("POST", "/ai/chat", "", map[string]string{"message": "hi"})
+	if status != http.StatusUnauthorized {
+		t.Fatalf("chat unauth want 401, got %d", status)
+	}
 }
 
 // ---------- CORS (web client) ----------

@@ -5,10 +5,12 @@ import (
 	"net/http"
 
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
 )
 
 type AIHandler struct {
-	ai ai.Client
+	ai    ai.Client
+	store *store.Postgres
 }
 
 type organizeReq struct {

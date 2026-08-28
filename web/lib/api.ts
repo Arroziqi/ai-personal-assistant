@@ -71,6 +71,17 @@ export type Extracted = {
   dates: string[];
 };
 
+export type ChatResp = {
+  reply: string;
+  conversationId: string;
+};
+
+export type Conversation = {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 const TOKEN_KEY = "ai_assistant_token";
 
 export function getToken(): string | null {
@@ -157,6 +168,9 @@ export const api = {
     request<Summary>("/ai/summarize", { method: "POST", body: JSON.stringify({ content }) }),
   extract: (content: string) =>
     request<Extracted>("/ai/extract", { method: "POST", body: JSON.stringify({ content }) }),
+  chat: (message: string, conversationId?: string) =>
+    request<ChatResp>("/ai/chat", { method: "POST", body: JSON.stringify({ message, conversationId }) }),
+  listConversations: () => request<Conversation[]>("/conversations"),
 };
 
 export { ApiError };

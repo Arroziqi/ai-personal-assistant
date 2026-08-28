@@ -13,6 +13,26 @@ type Client interface {
 	Summarize(ctx context.Context, content string) (*Summary, error)
 	// Extract menarik entity: action items, people, dates (SRS 7.8, 7.11).
 	Extract(ctx context.Context, content string) (*Extracted, error)
+	// Chat menjawab berbasis konteks user nyata, tidak mencipta data (SRS 7.10, E2E-ASSISTANT-007).
+	Chat(ctx context.Context, req ChatRequest) (*ChatReply, error)
+}
+
+// ChatMessage riwayat percakapan.
+type ChatMessage struct {
+	Role string `json:"role"`
+	Text string `json:"text"`
+}
+
+// ChatRequest berisi pesan user + konteks data user (tasks/notes/reminders) + riwayat.
+type ChatRequest struct {
+	Message string        `json:"message"`
+	Context string        `json:"context"`
+	History []ChatMessage `json:"history"`
+}
+
+// ChatReply jawaban assistant.
+type ChatReply struct {
+	Reply string `json:"reply"`
 }
 
 // Summary hasil AI summarization (SRS 7.9, E2E-AI-001/002).

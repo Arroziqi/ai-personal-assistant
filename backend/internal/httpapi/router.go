@@ -46,10 +46,12 @@ func (s *Server) Routes() http.Handler {
 
 	// AI (protected)
 	if s.ai != nil {
-		aiH := AIHandler{ai: s.ai}
+		aiH := AIHandler{ai: s.ai, store: s.store}
 		mux.HandleFunc("POST /api/v1/ai/organize", Auth(s.cfg.JWTSecret, aiH.Organize))
 		mux.HandleFunc("POST /api/v1/ai/summarize", Auth(s.cfg.JWTSecret, aiH.Summarize))
 		mux.HandleFunc("POST /api/v1/ai/extract", Auth(s.cfg.JWTSecret, aiH.Extract))
+		mux.HandleFunc("POST /api/v1/ai/chat", Auth(s.cfg.JWTSecret, aiH.Chat))
+		mux.HandleFunc("GET /api/v1/conversations", Auth(s.cfg.JWTSecret, aiH.ListConversations))
 	}
 
 	// Notes (protected)

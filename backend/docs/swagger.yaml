@@ -125,6 +125,20 @@ definitions:
       userId:
         type: string
     type: object
+  httpapi.chatReq:
+    properties:
+      conversationId:
+        type: string
+      message:
+        type: string
+    type: object
+  httpapi.chatResp:
+    properties:
+      conversationId:
+        type: string
+      reply:
+        type: string
+    type: object
   httpapi.createInboxReq:
     properties:
       content:
@@ -259,6 +273,36 @@ info:
   title: Personal AI Assistant API
   version: "1.0"
 paths:
+  /api/v1/ai/chat:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Asisten context-aware. Menjawab berdasar data user nyata
+        (tasks/notes/reminders); TIDAK mengarang data (E2E-ASSISTANT-007).
+      parameters:
+      - description: chat message
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.chatReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.chatResp'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Chat
+      tags:
+      - ai
   /api/v1/ai/extract:
     post:
       consumes:
