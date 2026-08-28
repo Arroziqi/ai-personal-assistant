@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QuickCapture from "@/components/QuickCapture";
 import { api, clearToken, getToken, type Reminder, type Task } from "@/lib/api";
@@ -74,9 +75,17 @@ export default function HomePage() {
             {pending.length} task{pending.length !== 1 ? "s" : ""} · {reminders.length} upcoming
           </p>
         </div>
-        <button onClick={logout} className="rounded-lg border border-line px-3 py-1 text-xs text-muted">
-          Logout
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/search"
+            className="rounded-lg border border-line px-3 py-1 text-xs text-muted"
+          >
+            🔍
+          </Link>
+          <button onClick={logout} className="rounded-lg border border-line px-3 py-1 text-xs text-muted">
+            Logout
+          </button>
+        </div>
       </header>
 
       {loading ? (

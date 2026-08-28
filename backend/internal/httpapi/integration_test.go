@@ -615,6 +615,55 @@ func TestAssistantChat(t *testing.T) {
 	}
 }
 
+// ---------- E2E-SEARCH ----------
+
+func TestSearch(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("search%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+
+	// seed: task + note yang mengandung "portfolio"
+	status, _ := do("POST", "/tasks", tok, map[string]string{"title": "Prepare portfolio"})
+	if status != http.StatusCreated {
+		t.Fatal("seed task failed")
+	}
+	status, _ = do("POST", "/notes", tok, map[string]string{"title": "Client portfolio meeting", "content": "Meeting with Budi."})
+	if status != http.StatusCreated {
+		t.Fatal("seed note failed")
+	}
+
+	// E2E-SEARCH-001: task muncul saat search "portfolio"
+	status, body := do("GET", "/search?q=portfolio", tok, nil)
+	if status != http.StatusOK {
+		t.Fatalf("E2E-SEARCH want 200, got %d", status)
+	}
+	var res struct {
+		Tasks     []json.RawMessage `json:"tasks"`
+		Notes     []json.RawMessage `json:"notes"`
+		Reminders []json.RawMessage `json:"reminders"`
+	}
+	json.Unmarshal(body, &res)
+	if len(res.Tasks) != 1 || !bytes.Contains(body, []byte("Prepare portfolio")) {
+		t.Fatalf("E2E-SEARCH-001 task not found: %s", body)
+	}
+	// E2E-SEARCH-002: note muncul
+	if len(res.Notes) != 1 || !bytes.Contains(body, []byte("Client portfolio meeting")) {
+		t.Fatalf("E2E-SEARCH-002 note not found: %s", body)
+	}
+
+	// E2E-SEARCH-003: keyword tak ada → semua kosong (empty state)
+	_, body = do("GET", "/search?q=zzqqxxyy", tok, nil)
+	json.Unmarshal(body, &res)
+	if len(res.Tasks) != 0 || len(res.Notes) != 0 || len(res.Reminders) != 0 {
+		t.Fatalf("E2E-SEARCH-003 expected empty, got %s", body)
+	}
+
+	// auth
+	status, _ = do("GET", "/search?q=portfolio", "", nil)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("search unauth want 401, got %d", status)
+	}
+}
+
 // ---------- CORS (web client) ----------
 
 func TestCORS(t *testing.T) {

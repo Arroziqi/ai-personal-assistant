@@ -82,6 +82,12 @@ export type Conversation = {
   updatedAt: string;
 };
 
+export type SearchResult = {
+  tasks: Task[];
+  notes: Note[];
+  reminders: Reminder[];
+};
+
 const TOKEN_KEY = "ai_assistant_token";
 
 export function getToken(): string | null {
@@ -171,6 +177,7 @@ export const api = {
   chat: (message: string, conversationId?: string) =>
     request<ChatResp>("/ai/chat", { method: "POST", body: JSON.stringify({ message, conversationId }) }),
   listConversations: () => request<Conversation[]>("/conversations"),
+  search: (q: string) => request<SearchResult>(`/search?q=${encodeURIComponent(q)}`),
 };
 
 export { ApiError };

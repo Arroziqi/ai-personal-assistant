@@ -46,6 +46,17 @@ definitions:
       summary:
         type: string
     type: object
+  domain.Conversation:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      updatedAt:
+        type: string
+      userId:
+        type: string
+    type: object
   domain.InboxItem:
     properties:
       aiResult: {}
@@ -264,6 +275,21 @@ definitions:
       name:
         type: string
     type: object
+  store.SearchResult:
+    properties:
+      notes:
+        items:
+          $ref: '#/definitions/domain.Note'
+        type: array
+      reminders:
+        items:
+          $ref: '#/definitions/domain.Reminder'
+        type: array
+      tasks:
+        items:
+          $ref: '#/definitions/domain.Task'
+        type: array
+    type: object
 host: localhost:8080
 info:
   contact: {}
@@ -476,6 +502,23 @@ paths:
       summary: Register
       tags:
       - auth
+  /api/v1/conversations:
+    get:
+      description: Daftar konversasi assistant milik user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Conversation'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List conversations
+      tags:
+      - ai
   /api/v1/health:
     get:
       description: Cek ketersediaan layanan backend.
@@ -820,6 +863,27 @@ paths:
       summary: List upcoming reminders
       tags:
       - reminders
+  /api/v1/search:
+    get:
+      description: Cari task, note, reminder by keyword (SRS 7.12, E2E-SEARCH).
+      parameters:
+      - description: keyword
+        in: query
+        name: q
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.SearchResult'
+      security:
+      - BearerAuth: []
+      summary: Search
+      tags:
+      - search
   /api/v1/tasks:
     get:
       description: Daftar task milik user (opsional filter ?status=).
