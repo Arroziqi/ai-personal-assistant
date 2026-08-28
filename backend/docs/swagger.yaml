@@ -38,6 +38,23 @@ definitions:
       userId:
         type: string
     type: object
+  domain.Reminder:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      remindAt:
+        type: string
+      taskId:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+      userId:
+        type: string
+    type: object
   domain.Task:
     properties:
       completedAt:
@@ -72,6 +89,15 @@ definitions:
       contentType:
         type: string
       source:
+        type: string
+    type: object
+  httpapi.createReminderReq:
+    properties:
+      remindAt:
+        type: string
+      taskId:
+        type: string
+      title:
         type: string
     type: object
   httpapi.createTaskReq:
@@ -130,6 +156,13 @@ definitions:
         type: string
       user:
         $ref: '#/definitions/httpapi.userDTO'
+    type: object
+  httpapi.updateReminderReq:
+    properties:
+      remindAt:
+        type: string
+      title:
+        type: string
     type: object
   httpapi.updateTaskReq:
     properties:
@@ -390,6 +423,120 @@ paths:
       summary: Process inbox item
       tags:
       - inbox
+  /api/v1/reminders:
+    get:
+      description: Seluruh reminder user (terdekat dulu).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Reminder'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List reminders
+      tags:
+      - reminders
+    post:
+      consumes:
+      - application/json
+      description: Buat reminder baru (E2E-REMINDER-001).
+      parameters:
+      - description: reminder
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.createReminderReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Reminder'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Create reminder
+      tags:
+      - reminders
+  /api/v1/reminders/{id}:
+    delete:
+      description: Hapus reminder (E2E-REMINDER-004).
+      parameters:
+      - description: reminder id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Delete reminder
+      tags:
+      - reminders
+    patch:
+      consumes:
+      - application/json
+      description: Ubah title dan/atau waktu (E2E-REMINDER-003).
+      parameters:
+      - description: reminder id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: patch
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.updateReminderReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Reminder'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Update reminder
+      tags:
+      - reminders
+  /api/v1/reminders/upcoming:
+    get:
+      description: Reminder dengan remindAt >= sekarang (E2E-REMINDER-002).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Reminder'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List upcoming reminders
+      tags:
+      - reminders
   /api/v1/tasks:
     get:
       description: Daftar task milik user (opsional filter ?status=).

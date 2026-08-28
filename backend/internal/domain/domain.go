@@ -68,3 +68,14 @@ const (
 	InboxUnprocessed = "unprocessed"
 	InboxProcessed   = "processed"
 )
+
+// Reminder (SRS 7.7)
+type Reminder struct {
+	ID        string  `json:"id"`
+	UserID    string  `json:"userId"`
+	Title     string  `json:"title"`
+	RemindAt  string  `json:"remindAt"`
+	TaskID    *string `json:"taskId,omitempty"`
+	CreatedAt string  `json:"createdAt"`
+	UpdatedAt string  `json:"updatedAt"`
+}

@@ -88,6 +88,16 @@ CREATE TABLE IF NOT EXISTS inbox_items (
     processed_at      TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_inbox_user ON inbox_items(user_id);
+CREATE TABLE IF NOT EXISTS reminders (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title      TEXT NOT NULL,
+    remind_at  TIMESTAMPTZ NOT NULL,
+    task_id    TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders(user_id);
 `
 	_, err := p.pool.Exec(ctx, schema)
 	return err

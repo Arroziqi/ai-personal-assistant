@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/config"
@@ -368,6 +369,66 @@ func TestInboxCaptureFlow(t *testing.T) {
 	status, body = do("GET", "/inbox", tok, nil)
 	if status != http.StatusOK || bytes.Contains(body, []byte("MacBook")) {
 		t.Fatalf("deleted inbox item still visible: %d %s", status, body)
+	}
+}
+
+// ---------- E2E-REMINDER ----------
+
+func TestReminderCRUD(t *testing.T) {
+	tr, _ := register(t, fmt.Sprintf("rem%d@example.test", os.Getpid()))
+	tok := tr.AccessToken
+	future := time.Now().UTC().Add(48 * time.Hour).Format(time.RFC3339)
+	past := time.Now().UTC().Add(-48 * time.Hour).Format(time.RFC3339)
+
+	// E2E-REMINDER-001: create reminder
+	status, body := do("POST", "/reminders", tok, map[string]string{"title": "Call Budi", "remindAt": future})
+	if status != http.StatusCreated {
+		t.Fatalf("E2E-REMINDER-001 create want 201, got %d: %s", status, body)
+	}
+	var rem struct{ ID string `json:"id"` }
+	json.Unmarshal(body, &rem)
+
+	// E2E-REMINDER-002: muncul di upcoming
+	status, body = do("GET", "/reminders/upcoming", tok, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte("Call Budi")) {
+		t.Fatalf("E2E-REMINDER-002 upcoming failed: %d %s", status, body)
+	}
+
+	// upcoming tidak memasukkan yg sudah lewat
+	status, _ = do("POST", "/reminders", tok, map[string]string{"title": "old", "remindAt": past})
+	if status != http.StatusCreated {
+		t.Fatalf("create past reminder failed: %d", status)
+	}
+	status, body = do("GET", "/reminders/upcoming", tok, nil)
+	if status != http.StatusOK || bytes.Contains(body, []byte(`"title":"old"`)) {
+		t.Fatalf("upcoming should exclude past: %d %s", status, body)
+	}
+
+	// validation
+	status, _ = do("POST", "/reminders", tok, map[string]string{"title": "no-time"})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("reminder no time want 422, got %d", status)
+	}
+	status, _ = do("POST", "/reminders", tok, map[string]string{"title": "bad", "remindAt": "not-a-date"})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("reminder bad date want 422, got %d", status)
+	}
+
+	// E2E-REMINDER-003: edit time
+	newTime := time.Now().UTC().Add(72 * time.Hour).Format(time.RFC3339)
+	status, body = do("PATCH", "/reminders/"+rem.ID, tok, map[string]string{"remindAt": newTime})
+	if status != http.StatusOK || !bytes.Contains(body, []byte(newTime)) {
+		t.Fatalf("E2E-REMINDER-003 edit time failed: %d %s", status, body)
+	}
+
+	// E2E-REMINDER-004: delete, tak tampil lagi (E2E-DATA-003-like)
+	status, _ = do("DELETE", "/reminders/"+rem.ID, tok, nil)
+	if status != http.StatusNoContent {
+		t.Fatalf("E2E-REMINDER-004 want 204, got %d", status)
+	}
+	status, body = do("GET", "/reminders", tok, nil)
+	if status != http.StatusOK || bytes.Contains(body, []byte(rem.ID)) {
+		t.Fatalf("deleted reminder still present: %d %s", status, body)
 	}
 }
 

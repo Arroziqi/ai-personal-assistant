@@ -57,6 +57,14 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/inbox/{id}/process", Auth(s.cfg.JWTSecret, inboxH.Process))
 	mux.HandleFunc("DELETE /api/v1/inbox/{id}", Auth(s.cfg.JWTSecret, inboxH.Delete))
 
+	// Reminders (protected)
+	remH := ReminderHandler{store: s.store}
+	mux.HandleFunc("GET /api/v1/reminders/upcoming", Auth(s.cfg.JWTSecret, remH.ListUpcoming))
+	mux.HandleFunc("GET /api/v1/reminders", Auth(s.cfg.JWTSecret, remH.List))
+	mux.HandleFunc("POST /api/v1/reminders", Auth(s.cfg.JWTSecret, remH.Create))
+	mux.HandleFunc("PATCH /api/v1/reminders/{id}", Auth(s.cfg.JWTSecret, remH.Update))
+	mux.HandleFunc("DELETE /api/v1/reminders/{id}", Auth(s.cfg.JWTSecret, remH.Delete))
+
 	// Swagger UI (backend/docs generated via `swag init`)
 	mux.Handle("GET /swagger/", httpSwagger.WrapHandler)
 
