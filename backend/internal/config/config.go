@@ -9,23 +9,25 @@ import (
 // Config membaca segala pengaturan dari environment variable.
 // Seluruh secret (JWT, DB, Gemini) HANYA dari env / .env — tidak pernah hardcode (SRS 26).
 type Config struct {
-	Addr       string
-	DBURL      string
-	JWTSecret  string
-	GeminiKey  string
-	GeminiModel string
-	TokenTTL   int // menit
+	Addr           string
+	DBURL          string
+	JWTSecret      string
+	GeminiKey      string
+	GeminiModel    string
+	TelegramToken  string
+	TokenTTL       int // menit
 }
 
 func Load() Config {
 	loadEnvFile(".env")
 	return Config{
-		Addr:        getenv("APP_ADDR", ":8080"),
-		DBURL:       getenv("DB_URL", "postgres://localhost:5432/aiassist?sslmode=disable"),
-		JWTSecret:   getenv("JWT_SECRET", "dev-secret-change-me"),
-		GeminiKey:   os.Getenv("GEMINI_API_KEY"),
-		GeminiModel: getenv("GEMINI_MODEL", "gemini-3.6-flash"),
-		TokenTTL:    60 * 24, // 1 hari (menit)
+		Addr:          getenv("APP_ADDR", ":8080"),
+		DBURL:         getenv("DB_URL", "postgres://localhost:5432/aiassist?sslmode=disable"),
+		JWTSecret:     getenv("JWT_SECRET", "dev-secret-change-me"),
+		GeminiKey:     os.Getenv("GEMINI_API_KEY"),
+		GeminiModel:   getenv("GEMINI_MODEL", "gemini-3.6-flash"),
+		TelegramToken: os.Getenv("TELEGRAM_BOT_TOKEN"),
+		TokenTTL:      60 * 24, // 1 hari (menit)
 	}
 }
 

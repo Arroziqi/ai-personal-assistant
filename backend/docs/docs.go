@@ -1214,6 +1214,23 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/webhooks/telegram": {
+            "post": {
+                "description": "Terima pesan Telegram, normalisasi → AI → task/reminder, balas.\nSender yang tak terhubung TIDAK memodifikasi data (E2E-TELEGRAM-007).",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "integrations"
+                ],
+                "summary": "Telegram webhook",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
         }
     },
     "definitions": {

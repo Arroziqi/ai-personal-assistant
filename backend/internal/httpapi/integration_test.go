@@ -25,6 +25,9 @@ func (mockAI) Organize(_ context.Context, text string) (*ai.Organized, error) {
 	if strings.Contains(text, "sometime") {
 		return &ai.Organized{Intent: "create_reminder", Confidence: 0.5, Title: "Reminder", Type: "reminder"}, nil
 	}
+	if strings.Contains(strings.ToLower(text), "create a task") {
+		return &ai.Organized{Intent: "create_task", Confidence: 0.95, Title: "Update portfolio", Type: "task", Priority: "medium"}, nil
+	}
 	return &ai.Organized{Intent: "create_reminder", Confidence: 0.95, Title: "Call Budi", DueDate: "2026-09-02", DueTime: "10:00", Type: "reminder"}, nil
 }
 
@@ -50,7 +53,10 @@ func (mockAI) Chat(_ context.Context, req ai.ChatRequest) (*ai.ChatReply, error)
 	return &ai.ChatReply{Reply: "I'll help with that."}, nil
 }
 
-var base string
+var (
+	base string
+	ts   *httptest.Server
+)
 
 func TestMain(m *testing.M) {
 	dbURL := os.Getenv("TEST_DB_URL")
@@ -70,7 +76,7 @@ func TestMain(m *testing.M) {
 	cfg := config.Load()
 	cfg.JWTSecret = "test-secret"
 
-	ts := httptest.NewServer(httpapi.NewServer(st, cfg, mockAI{}).Routes())
+	ts = httptest.NewServer(httpapi.NewServer(st, cfg, mockAI{}).Routes())
 	base = ts.URL + "/api/v1"
 	code := m.Run()
 	ts.Close()
@@ -137,6 +143,24 @@ func login(t *testing.T, email string) (tokenResp, error) {
 		return tokenResp{}, err
 	}
 	return tr, nil
+}
+
+// doAbs HTTP ke path absolut server (utk webhook di luar prefix /api/v1).
+func doAbs(method, path string, body any) (int, []byte) {
+	var buf bytes.Buffer
+	if body != nil {
+		_ = json.NewEncoder(&buf).Encode(body)
+	}
+	req, _ := http.NewRequest(method, ts.URL+path, &buf)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	var out bytes.Buffer
+	out.ReadFrom(res.Body)
+	return res.StatusCode, out.Bytes()
 }
 
 // ---------- E2E-AUTH ----------
@@ -704,6 +728,52 @@ func TestSettingsIntegrations(t *testing.T) {
 	status, _ = do("GET", "/integrations", "", nil)
 	if status != http.StatusUnauthorized {
 		t.Fatalf("integrations unauth want 401, got %d", status)
+	}
+}
+
+// ---------- E2E-TELEGRAM ----------
+
+func TestTelegramWebhook(t *testing.T) {
+	// Dua user terhubung Telegram dgn externalAccountId numerik (chat id)
+	ua, _ := register(t, fmt.Sprintf("tga%d@example.test", os.Getpid()))
+	ub, _ := register(t, fmt.Sprintf("tgb%d@example.test", os.Getpid()))
+	status, body := do("PATCH", "/integrations/telegram", ua.AccessToken, map[string]string{"status": "connected", "externalAccountId": "111001"})
+	if status != http.StatusOK {
+		t.Fatalf("connect telegram user A: %d %s", status, body)
+	}
+	do("PATCH", "/integrations/telegram", ub.AccessToken, map[string]string{"status": "connected", "externalAccountId": "111002"})
+
+	// E2E-TELEGRAM-003: reminder via Telegram → dibuat utk user A
+	status, _ = doAbs("POST", "/webhooks/telegram", map[string]any{
+		"message": map[string]any{"chat": map[string]int64{"id": 111001}, "from": map[string]int64{"id": 111001}, "text": "Remind me tomorrow to call Budi"},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("E2E-TELEGRAM-003 webhook want 200, got %d", status)
+	}
+	status, body = do("GET", "/reminders/upcoming", ua.AccessToken, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte("Call Budi")) {
+		t.Fatalf("E2E-TELEGRAM-003 reminder not created: %d %s", status, body)
+	}
+
+	// E2E-TELEGRAM-005: task via Telegram → muncul di workspace user A (iOS = list tasks)
+	doAbs("POST", "/webhooks/telegram", map[string]any{
+		"message": map[string]any{"chat": map[string]int64{"id": 111001}, "from": map[string]int64{"id": 111001}, "text": "create a task to update my portfolio"},
+	})
+	status, body = do("GET", "/tasks", ua.AccessToken, nil)
+	if status != http.StatusOK || !bytes.Contains(body, []byte("Update portfolio")) {
+		t.Fatalf("E2E-TELEGRAM-005 task not in list: %d %s", status, body)
+	}
+
+	// E2E-TELEGRAM-007: unauthorized sender (tak terhubung) → 200 tapi tanpa data baru
+	status, _ = doAbs("POST", "/webhooks/telegram", map[string]any{
+		"message": map[string]any{"chat": map[string]int64{"id": 999}, "from": map[string]int64{"id": 999000}, "text": "create a task to hack"},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("E2E-TELEGRAM-007 want 200 ack, got %d", status)
+	}
+	status, body = do("GET", "/tasks", ua.AccessToken, nil)
+	if status != http.StatusOK || bytes.Contains(body, []byte("hack")) {
+		t.Fatalf("E2E-TELEGRAM-007 unauthorized modified data: %d %s", status, body)
 	}
 }
 

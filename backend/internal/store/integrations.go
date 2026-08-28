@@ -2,8 +2,10 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
 )
 
@@ -65,4 +67,21 @@ func (p *Postgres) SetIntegrationStatus(ctx context.Context, userID, provider, s
 		return nil, err
 	}
 	return p.GetIntegration(ctx, userID, provider)
+}
+
+// GetUserIDByIntegration mengembalikan user yang integration-nya connected
+// dgn externalAccountID tsb (E2E-TELEGRAM-007: hanya authorized sender).
+func (p *Postgres) GetUserIDByIntegration(ctx context.Context, provider, externalAccountID string) (string, error) {
+	var uid string
+	err := p.pool.QueryRow(ctx,
+		`SELECT user_id FROM integrations
+		 WHERE provider=$1 AND external_account_id=$2 AND status='connected'`,
+		provider, externalAccountID).Scan(&uid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return uid, nil
 }

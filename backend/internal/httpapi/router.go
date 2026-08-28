@@ -9,6 +9,7 @@ import (
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/config"
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/telegram"
 )
 
 // Server memegang dependensi bersama untuk handler.
@@ -16,10 +17,17 @@ type Server struct {
 	store *store.Postgres
 	cfg   config.Config
 	ai    ai.Client
+	tg    telegram.Sender
 }
 
 func NewServer(st *store.Postgres, cfg config.Config, aiClient ai.Client) *Server {
-	return &Server{store: st, cfg: cfg, ai: aiClient}
+	s := &Server{store: st, cfg: cfg, ai: aiClient}
+	if cfg.TelegramToken != "" {
+		s.tg = telegram.New(cfg.TelegramToken)
+	} else {
+		s.tg = telegram.NoopSender{}
+	}
+	return s
 }
 
 // Routes membangun seluruh endpoint dan membungkus dgn middleware CORS.
@@ -28,6 +36,12 @@ func (s *Server) Routes() http.Handler {
 
 	// Health (public)
 	mux.HandleFunc("GET /api/v1/health", handleHealth)
+
+	// Telegram webhook (publik — otorisasi sender internal, E2E-TELEGRAM-007)
+	if s.ai != nil {
+		tgH := TelegramHandler{store: s.store, ai: s.ai, sender: s.tg}
+		mux.HandleFunc("POST /webhooks/telegram", tgH.Webhook)
+	}
 
 	// Auth (public kecuali refresh/logout)
 	authH := AuthHandler{store: s.store, cfg: s.cfg}

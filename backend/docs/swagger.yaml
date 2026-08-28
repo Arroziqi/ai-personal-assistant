@@ -1080,6 +1080,19 @@ paths:
       summary: Update task
       tags:
       - tasks
+  /webhooks/telegram:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Terima pesan Telegram, normalisasi → AI → task/reminder, balas.
+        Sender yang tak terhubung TIDAK memodifikasi data (E2E-TELEGRAM-007).
+      responses:
+        "200":
+          description: OK
+      summary: Telegram webhook
+      tags:
+      - integrations
 securityDefinitions:
   BearerAuth:
     in: header
