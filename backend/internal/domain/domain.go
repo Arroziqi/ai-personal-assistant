@@ -1,0 +1,50 @@
+package domain
+
+// Task status & priority (SRS 7.14)
+const (
+	TaskStatusTodo       = "todo"
+	TaskStatusInProgress = "inProgress"
+	TaskStatusCompleted  = "completed"
+	TaskStatusCancelled  = "cancelled"
+
+	TaskPriorityLow    = "low"
+	TaskPriorityMedium = "medium"
+	TaskPriorityHigh   = "high"
+	TaskPriorityUrgent = "urgent"
+)
+
+// User (SRS 15)
+type User struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Email        string `json:"email"`
+	PasswordHash string `json:"-"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
+}
+
+// Task (SRS 16)
+type Task struct {
+	ID          string  `json:"id"`
+	UserID      string  `json:"userId"`
+	Title       string  `json:"title"`
+	Description string  `json:"description,omitempty"`
+	Status      string  `json:"status"`
+	Priority    string  `json:"priority"`
+	DueDate     *string `json:"dueDate,omitempty"`
+	DueTime     *string `json:"dueTime,omitempty"`
+	ProjectID   *string `json:"projectId,omitempty"`
+	CreatedAt   string  `json:"createdAt"`
+	UpdatedAt   string  `json:"updatedAt"`
+	CompletedAt *string `json:"completedAt,omitempty"`
+}
+
+// Note (SRS 15)
+type Note struct {
+	ID        string `json:"id"`
+	UserID    string `json:"userId"`
+	Title     string `json:"title"`
+	Content   string `json:"content"`
+	CreatedAt string `json:"createdAt"`
+	UpdatedAt string `json:"updatedAt"`
+}

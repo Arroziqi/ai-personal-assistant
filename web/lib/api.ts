@@ -1,0 +1,86 @@
+// API client — REST ke backend (localhost:8080). AI key TIDAK pernah di client (ADR-003).
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
+
+export type User = { id: string; name: string; email: string };
+export type AuthResp = { accessToken: string; user: User };
+
+export type Task = {
+  id: string;
+  userId: string;
+  title: string;
+  description?: string;
+  status: string;
+  priority: string;
+  dueDate?: string;
+  dueTime?: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
+};
+
+const TOKEN_KEY = "ai_assistant_token";
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+export function setToken(t: string) {
+  window.localStorage.setItem(TOKEN_KEY, t);
+}
+export function clearToken() {
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init.headers as Record<string, string>),
+  };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
+  if (res.status === 204) return undefined as T;
+
+  let body: T | { message?: string } | null = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* no body */
+  }
+  if (!res.ok) {
+    const msg =
+      (body as { message?: string } | null)?.message ?? `Request failed (${res.status})`;
+    throw new ApiError(res.status, msg);
+  }
+  return body as T;
+}
+
+export const api = {
+  register: (name: string, email: string, password: string) =>
+    request<AuthResp>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    }),
+  login: (email: string, password: string) =>
+    request<AuthResp>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  listTasks: () => request<Task[]>("/tasks"),
+  createTask: (t: { title: string; priority?: string; dueDate?: string; dueTime?: string }) =>
+    request<Task>("/tasks", { method: "POST", body: JSON.stringify(t) }),
+  completeTask: (id: string) =>
+    request<Task>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) }),
+  deleteTask: (id: string) => request<void>(`/tasks/${id}`, { method: "DELETE" }),
+};
+
+export { ApiError };

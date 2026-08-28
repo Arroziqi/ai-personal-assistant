@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Go
+/bin/
+*.test
+
+# iOS / Xcode
+ios/Pods/
+ios/DerivedData/
+*.xcuserdatad
+xcuserdata/
+
+# Logs
+*.log

@@ -1,0 +1,72 @@
+// Package httpapi mendaftarkan seluruh route HTTP dan menyajikan Swagger UI.
+package httpapi
+
+import (
+	"net/http"
+
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/config"
+	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+)
+
+// Server memegang dependensi bersama untuk handler.
+type Server struct {
+	store *store.Postgres
+	cfg   config.Config
+	ai    ai.Client
+}
+
+func NewServer(st *store.Postgres, cfg config.Config, aiClient ai.Client) *Server {
+	return &Server{store: st, cfg: cfg, ai: aiClient}
+}
+
+// Routes membangun seluruh endpoint dan membungkus dgn middleware CORS.
+func (s *Server) Routes() http.Handler {
+	mux := http.NewServeMux()
+
+	// Health (public)
+	mux.HandleFunc("GET /api/v1/health", handleHealth)
+
+	// Auth (public kecuali refresh/logout)
+	authH := AuthHandler{store: s.store, cfg: s.cfg}
+	mux.HandleFunc("POST /api/v1/auth/register", authH.Register)
+	mux.HandleFunc("POST /api/v1/auth/login", authH.Login)
+	mux.HandleFunc("POST /api/v1/auth/refresh", Auth(s.cfg.JWTSecret, authH.Refresh))
+	mux.HandleFunc("POST /api/v1/auth/logout", Auth(s.cfg.JWTSecret, authH.Logout))
+
+	// Tasks (protected)
+	taskH := TaskHandler{store: s.store}
+	mux.HandleFunc("GET /api/v1/tasks", Auth(s.cfg.JWTSecret, taskH.List))
+	mux.HandleFunc("POST /api/v1/tasks", Auth(s.cfg.JWTSecret, taskH.Create))
+	mux.HandleFunc("GET /api/v1/tasks/{id}", Auth(s.cfg.JWTSecret, taskH.Get))
+	mux.HandleFunc("PATCH /api/v1/tasks/{id}", Auth(s.cfg.JWTSecret, taskH.Update))
+	mux.HandleFunc("DELETE /api/v1/tasks/{id}", Auth(s.cfg.JWTSecret, taskH.Delete))
+
+	// AI (protected)
+	if s.ai != nil {
+		aiH := AIHandler{ai: s.ai}
+		mux.HandleFunc("POST /api/v1/ai/organize", Auth(s.cfg.JWTSecret, aiH.Organize))
+	}
+
+	// Swagger UI (backend/docs generated via `swag init`)
+	mux.Handle("GET /swagger/", httpSwagger.WrapHandler)
+
+	return withCORS(mux)
+}
+
+// withCORS mengizinkan akses lintas-origin dari Web dev client (SRS 23).
+// Mencatat OPTIONS preflight sebelum handler metode-spesifik dijalankan.
+func withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}

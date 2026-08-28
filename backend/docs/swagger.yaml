@@ -1,0 +1,399 @@
+basePath: /api/v1
+definitions:
+  ai.Organized:
+    properties:
+      confidence:
+        type: number
+      dueDate:
+        type: string
+      dueTime:
+        type: string
+      intent:
+        type: string
+      priority:
+        type: string
+      title:
+        type: string
+      type:
+        description: task | reminder | note | event
+        type: string
+    type: object
+  domain.Task:
+    properties:
+      completedAt:
+        type: string
+      createdAt:
+        type: string
+      description:
+        type: string
+      dueDate:
+        type: string
+      dueTime:
+        type: string
+      id:
+        type: string
+      priority:
+        type: string
+      projectId:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+      userId:
+        type: string
+    type: object
+  httpapi.createTaskReq:
+    properties:
+      description:
+        type: string
+      dueDate:
+        type: string
+      dueTime:
+        type: string
+      priority:
+        type: string
+      projectId:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+    type: object
+  httpapi.healthResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  httpapi.httpError:
+    properties:
+      error:
+        type: string
+      message:
+        type: string
+    type: object
+  httpapi.loginReq:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  httpapi.organizeReq:
+    properties:
+      text:
+        type: string
+    type: object
+  httpapi.registerReq:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+    type: object
+  httpapi.tokenResp:
+    properties:
+      accessToken:
+        type: string
+      user:
+        $ref: '#/definitions/httpapi.userDTO'
+    type: object
+  httpapi.updateTaskReq:
+    properties:
+      description:
+        type: string
+      dueDate:
+        type: string
+      dueTime:
+        type: string
+      priority:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+    type: object
+  httpapi.userDTO:
+    properties:
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: |-
+    Backend API untuk Personal AI Assistant. Semua endpoint
+    dilindungi Bearer token kecuali register/login (SRS 14, 26).
+  title: Personal AI Assistant API
+  version: "1.0"
+paths:
+  /api/v1/ai/organize:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Ubah natural language jadi structured intent. Tidak memutasi
+        data — kembali structured output utk review/konfirmasi (SRS 19, 20).
+      parameters:
+      - description: text to organize
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.organizeReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ai.Organized'
+        "503":
+          description: AI unavailable
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Organize
+      tags:
+      - ai
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Login dgn credential valid.
+      parameters:
+      - description: Credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.loginReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.tokenResp'
+        "401":
+          description: invalid credentials
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      summary: Login
+      tags:
+      - auth
+  /api/v1/auth/logout:
+    post:
+      description: Client menanggalkan token valid. Server tidak menyimpan sesi utk
+        MVP.
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Logout
+      tags:
+      - auth
+  /api/v1/auth/refresh:
+    post:
+      description: Terbitkan token baru dari token valid (Bearer).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.tokenResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Refresh
+      tags:
+      - auth
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Buat akun baru; user langsung authenticated.
+      parameters:
+      - description: Registration
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.registerReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.tokenResp'
+        "409":
+          description: email already taken
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+        "422":
+          description: validation
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      summary: Register
+      tags:
+      - auth
+  /api/v1/health:
+    get:
+      description: Cek ketersediaan layanan backend.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.healthResponse'
+      summary: Health check
+      tags:
+      - health
+  /api/v1/tasks:
+    get:
+      description: Daftar task milik user (opsional filter ?status=).
+      parameters:
+      - description: filter by status
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Task'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List tasks
+      tags:
+      - tasks
+    post:
+      consumes:
+      - application/json
+      description: Buat task baru utk user.
+      parameters:
+      - description: Task
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.createTaskReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Task'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Create task
+      tags:
+      - tasks
+  /api/v1/tasks/{id}:
+    delete:
+      description: Hapus task.
+      parameters:
+      - description: task id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Delete task
+      tags:
+      - tasks
+    get:
+      description: Detail task by id.
+      parameters:
+      - description: task id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Task'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Get task
+      tags:
+      - tasks
+    patch:
+      consumes:
+      - application/json
+      description: Perbarui task (partial).
+      parameters:
+      - description: task id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: patch
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.updateTaskReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Task'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.httpError'
+      security:
+      - BearerAuth: []
+      summary: Update task
+      tags:
+      - tasks
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
