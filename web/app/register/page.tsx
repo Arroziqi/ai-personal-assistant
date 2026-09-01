@@ -26,7 +26,7 @@ export default function RegisterPage() {
     try {
       const res = await api.register(name, email, password);
       setToken(res.accessToken);
-      router.push("/");
+      router.push("/app");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Register failed");

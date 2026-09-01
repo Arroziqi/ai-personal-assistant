@@ -25,7 +25,7 @@ export default function LoginPage() {
     try {
       const res = await api.login(email, password);
       setToken(res.accessToken);
-      router.push("/");
+      router.push("/app");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");

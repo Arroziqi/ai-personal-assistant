@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { ChatIcon, GearIcon, HomeIcon, InboxIcon, NotesIcon, SparklesIcon } from "./icons";
 
 const items = [
-  { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/inbox", label: "Inbox", Icon: InboxIcon },
-  { href: "/notes", label: "Notes", Icon: NotesIcon },
-  { href: "/assistant", label: "Assistant", Icon: ChatIcon },
-  { href: "/settings", label: "Settings", Icon: GearIcon },
+  { href: "/app", label: "Home", Icon: HomeIcon },
+  { href: "/app/inbox", label: "Inbox", Icon: InboxIcon },
+  { href: "/app/notes", label: "Notes", Icon: NotesIcon },
+  { href: "/app/assistant", label: "Assistant", Icon: ChatIcon },
+  { href: "/app/settings", label: "Settings", Icon: GearIcon },
 ];
 
 export function SideNav() {
@@ -22,10 +22,12 @@ export function SideNav() {
       aria-label="Primary navigation"
     >
       <div className="flex items-center gap-2 px-5 py-6">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <SparklesIcon className="h-5 w-5" />
-        </span>
-        <span className="truncate text-lg font-semibold tracking-tight">AI Assistant</span>
+        <Link href="/" className="flex items-center gap-2" aria-label="Home">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <SparklesIcon className="h-5 w-5" />
+          </span>
+          <span className="truncate text-lg font-semibold tracking-tight">AI Assistant</span>
+        </Link>
       </div>
       <nav className="flex flex-1 flex-col gap-1 px-3">
         {items.map(({ href, label, Icon }) => {

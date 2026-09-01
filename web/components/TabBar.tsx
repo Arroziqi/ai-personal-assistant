@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { ChatIcon, GearIcon, HomeIcon, InboxIcon, NotesIcon } from "./icons";
 
 const tabs = [
-  { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/inbox", label: "Inbox", Icon: InboxIcon },
-  { href: "/notes", label: "Notes", Icon: NotesIcon },
-  { href: "/assistant", label: "Assistant", Icon: ChatIcon },
-  { href: "/settings", label: "Settings", Icon: GearIcon },
+  { href: "/app", label: "Home", Icon: HomeIcon },
+  { href: "/app/inbox", label: "Inbox", Icon: InboxIcon },
+  { href: "/app/notes", label: "Notes", Icon: NotesIcon },
+  { href: "/app/assistant", label: "Assistant", Icon: ChatIcon },
+  { href: "/app/settings", label: "Settings", Icon: GearIcon },
 ];
 
 export function TabBar() {
