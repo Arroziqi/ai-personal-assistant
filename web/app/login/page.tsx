@@ -35,7 +35,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex h-full flex-col justify-center p-6">
+    <div className="mx-auto flex h-full w-full max-w-sm flex-col justify-center p-6">
       <div className="mb-8 text-center">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/10 text-primary">
           <SparklesIcon className="h-8 w-8" />

@@ -14,8 +14,13 @@ const tabs = [
 
 export function TabBar() {
   const pathname = usePathname();
+  const isAuth = pathname === "/login" || pathname === "/register";
+  if (isAuth) return null;
   return (
-    <nav aria-label="Primary" className="flex border-t border-line bg-surface pb-safe">
+    <nav
+      aria-label="Primary"
+      className="flex border-t border-line bg-surface pb-safe md:hidden"
+    >
       {tabs.map(({ href, label, Icon }) => {
         const active = pathname === href;
         return (

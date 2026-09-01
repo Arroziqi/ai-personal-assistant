@@ -217,23 +217,25 @@ export default function NotesPage() {
           </div>
         </header>
 
-        <div className="px-5 pt-6 pb-4">
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Add a title…"
-            className="note-title w-full bg-transparent text-[26px] font-semibold tracking-tight text-foreground outline-none placeholder:text-muted/50"
-          />
-        </div>
+        <div className="mx-auto w-full max-w-3xl">
+          <div className="px-5 pt-6 pb-4">
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Add a title…"
+              className="note-title w-full bg-transparent text-[26px] font-semibold tracking-tight text-foreground outline-none placeholder:text-muted/50"
+            />
+          </div>
 
-        <div className="mx-5 border-t border-dashed border-line" />
+          <div className="mx-5 border-t border-dashed border-line" />
 
-        <div className="flex-1 px-2 pt-2">
-          <TipTapEditor
-            key={note?.id ?? "new"}
-            content={html}
-            onChange={handleEditorChange}
-          />
+          <div className="flex-1 px-2 pt-2">
+            <TipTapEditor
+              key={note?.id ?? "new"}
+              content={html}
+              onChange={handleEditorChange}
+            />
+          </div>
         </div>
 
         <footer className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-line bg-background px-4 py-2">
@@ -328,7 +330,7 @@ export default function NotesPage() {
           }
         />
       ) : (
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           {notes.map((n) => (
             <li key={n.id}>
               <button
