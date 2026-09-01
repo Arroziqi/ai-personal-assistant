@@ -1,8 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, getToken, type InboxItem } from "@/lib/api";
+import { PlusIcon, SparklesIcon, TrashIcon } from "@/components/icons";
+import { ConfirmSheet, Empty, ErrorBanner, PageHeader, Spinner } from "@/components/ui";
+
+function sourceLabel(src: string) {
+  switch (src) {
+    case "telegram":
+      return "Telegram";
+    case "ios":
+    case "web":
+      return "Web";
+    default:
+      return src || "Web";
+  }
+}
+
+function aiLabel(it: InboxItem): string {
+  const r = it.aiResult;
+  if (r && typeof r === "object") {
+    const a = r as Record<string, unknown>;
+    const type = a.type === "reminder" ? "Reminder" : "Task";
+    const title = typeof a.title === "string" && a.title ? a.title : "";
+    const when = typeof a.dueDate === "string" && a.dueDate ? ` · ${a.dueDate}${a.dueTime ? ` ${a.dueTime}` : ""}` : "";
+    return `${type}: ${title || "…"}${when}`;
+  }
+  return "Processed";
+}
 
 export default function InboxPage() {
   const router = useRouter();
@@ -11,6 +37,9 @@ export default function InboxPage() {
   const [content, setContent] = useState("");
   const [processing, setProcessing] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<InboxItem | null>(null);
+
+  const load = useCallback(async () => setItems(await api.listInbox()), []);
 
   useEffect(() => {
     if (!getToken()) {
@@ -20,8 +49,7 @@ export default function InboxPage() {
     let active = true;
     (async () => {
       try {
-        const data = await api.listInbox();
-        if (active) setItems(data);
+        if (active) await load();
       } catch {
         if (active) setError("Could not load inbox");
       } finally {
@@ -31,7 +59,7 @@ export default function InboxPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, load]);
 
   async function addCapture(e: React.FormEvent) {
     e.preventDefault();
@@ -69,66 +97,99 @@ export default function InboxPage() {
     }
   }
 
-  if (loading) return <div className="p-6 text-muted">Loading...</div>;
+  if (loading) return <div className="p-6 text-muted">Loading…</div>;
 
   return (
     <div className="space-y-4 p-4">
-      <header>
-        <h1 className="text-2xl font-semibold">Inbox</h1>
-        <p className="text-muted">Capture first, organize automatically.</p>
-      </header>
+      <PageHeader
+        title="Inbox"
+        subtitle={`${items.length} capture${items.length !== 1 ? "s" : ""}`}
+      />
 
       <form onSubmit={addCapture} className="flex gap-2">
         <input
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="+ Quick capture..."
-          className="flex-1 rounded-xl border border-line bg-surface px-3 py-3 text-sm outline-none focus:border-primary"
+          placeholder="Capture anything…"
+          className="flex-1 rounded-xl border border-line bg-surface px-3.5 py-3 text-sm outline-none transition-colors focus:border-primary"
         />
-        <button className="rounded-xl bg-primary px-4 text-sm font-medium text-white">Add</button>
+        <button
+          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-lg shadow-primary/25 transition-transform active:scale-95"
+          aria-label="Add capture"
+        >
+          <PlusIcon className="h-5 w-5" />
+        </button>
       </form>
 
-      {error && <p className="text-sm text-danger">{error}</p>}
+      <ErrorBanner message={error} />
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">
-          Nothing captured yet. Add a quick note above.
-        </div>
+        <Empty
+          title="Nothing captured yet"
+          hint="Write above, or send it from Telegram — organize later."
+        />
       ) : (
-        <ul className="space-y-2">
-          {items.map((it) => (
-            <li key={it.id} className="rounded-2xl border border-line bg-surface p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm">{it.content}</span>
-                <div className="flex shrink-0 gap-1.5">
-                  {it.processingStatus === "unprocessed" && (
+        <ul className="space-y-2.5">
+          {items.map((it) => {
+            const done = it.processingStatus === "processed";
+            return (
+              <li key={it.id} className="rounded-2xl border border-line bg-surface p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <p className={`flex-1 whitespace-pre-wrap text-sm ${done ? "text-foreground" : "font-medium"}`}>
+                    {it.content}
+                  </p>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {!done ? (
+                      <button
+                        onClick={() => processItem(it.id)}
+                        disabled={processing === it.id}
+                        className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary disabled:opacity-60"
+                      >
+                        {processing === it.id ? (
+                          <Spinner className="h-3 w-3" />
+                        ) : (
+                          <SparklesIcon className="h-3.5 w-3.5" />
+                        )}
+                        {processing === it.id ? "Working" : "AI"}
+                      </button>
+                    ) : (
+                      <span className="rounded-full bg-success/10 px-2.5 py-1 text-[11px] font-medium text-success">
+                        Processed
+                      </span>
+                    )}
                     <button
-                      onClick={() => processItem(it.id)}
-                      disabled={processing === it.id}
-                      className="rounded-lg bg-primary/10 px-2 py-1 text-xs text-primary"
+                      onClick={() => setDeleting(it)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-danger/10 hover:text-danger"
+                      aria-label="Delete"
                     >
-                      {processing === it.id ? "..." : "Process AI"}
+                      <TrashIcon className="h-4 w-4" />
                     </button>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="rounded-md bg-muted/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted">
+                    {sourceLabel(it.source)}
+                  </span>
+                  {done && it.aiResult && (
+                    <span className="truncate rounded-md bg-muted/10 px-2 py-0.5 text-[11px] text-muted">
+                      {aiLabel(it)}
+                    </span>
                   )}
-                  <button
-                    onClick={() => removeItem(it.id)}
-                    className="rounded-lg border border-line px-2 py-1 text-xs text-danger"
-                  >
-                    Del
-                  </button>
                 </div>
-              </div>
-              {it.processingStatus === "processed" && it.aiResult && (
-                <div className="mt-2 rounded-xl bg-muted/10 p-2 text-xs text-muted">
-                  {typeof it.aiResult === "object" && it.aiResult.title
-                    ? `→ ${it.aiResult.title}${it.aiResult.dueDate ? ` · ${it.aiResult.dueDate}` : ""}`
-                    : "Processed"}
-                </div>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
+
+      <ConfirmSheet
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && removeItem(deleting.id)}
+        title="Delete capture?"
+        message={deleting ? `“${deleting.content.slice(0, 60)}…” will be removed from your inbox.` : ""}
+      />
     </div>
   );
 }

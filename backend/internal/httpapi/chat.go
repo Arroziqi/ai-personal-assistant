@@ -120,7 +120,7 @@ func (h *AIHandler) buildUserContext(ctx context.Context, uid string) (string, e
 		fmt.Fprintln(&sb, "(none)")
 	}
 	for _, n := range notes {
-		fmt.Fprintf(&sb, "- %s: %s\n", strOr(n.Title, "untitled"), truncate(n.Content, 80))
+		fmt.Fprintf(&sb, "- %s: %s\n", strOr(n.Title, "untitled"), truncate(stripHTMLTag(n.Content), 80))
 	}
 
 	fmt.Fprintln(&sb, "REMINDERS:")
@@ -183,4 +183,30 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n] + "..."
+}
+
+// stripHTMLTag menghapus tag HTML dari konten note yang disimpan rich-text,
+// agar konteks AI tetap teks bersih (bukan tag). Decode entity dasar + collapse spasi.
+func stripHTMLTag(s string) string {
+	if !strings.Contains(s, "<") {
+		return strings.Join(strings.Fields(s), " ")
+	}
+	var b strings.Builder
+	inTag := false
+	for _, r := range s {
+		switch r {
+		case '<':
+			inTag = true
+		case '>':
+			inTag = false
+		default:
+			if !inTag {
+				b.WriteRune(r)
+			}
+		}
+	}
+	out := strings.NewReplacer(
+		"&nbsp;", " ", "&amp;", "&", "&lt;", "<", "&gt;", ">", "&quot;", `"`, "&#39;", "'",
+	).Replace(b.String())
+	return strings.Join(strings.Fields(out), " ")
 }

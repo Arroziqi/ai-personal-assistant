@@ -1,6 +1,4 @@
-@import "tailwindcss";
-
-:root {
+@import "tailwindcss";:root {
   --background: #fafafa;
   --foreground: #171717;
   --surface: #ffffff;
@@ -58,4 +56,238 @@ body {
 /* iOS-style safe-area bottom for home-indicator overlap */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+::selection {
+  background: var(--primary);
+  color: #fff;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* semua elemen clickable → pointer */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a,
+label,
+select,
+input[type="checkbox"],
+input[type="radio"],
+input[type="date"],
+input[type="time"],
+input[type="button"],
+input[type="submit"],
+[onclick],
+summary {
+  cursor: pointer;
+}
+
+/* hapus outline saat mengetik title / konten notes — biar bersih */
+.note-title:focus,
+.note-title:focus-visible,
+.note-editor:focus,
+.note-editor:focus-visible {
+  outline: none;
+}
+.note-editor:focus-visible {
+  outline: 2px solid transparent;
+}
+
+/* thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* TipTap editor typography */
+.note-editor {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--foreground);
+}
+.note-editor p { margin: 0.4rem 0; }
+.note-editor ul, .note-editor ol { padding-left: 1.25rem; margin: 0.4rem 0; }
+.note-editor ul { list-style: disc; }
+.note-editor ol { list-style: decimal; }
+.note-editor li { margin: 0.2rem 0; }
+.note-editor ul[data-type="taskList"], .note-editor ol[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.15rem;
+}
+.note-editor ul[data-type="taskList"] li, .note-editor ol[data-type="taskList"] li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.4rem;
+  margin: 0.12rem 0;
+}
+/* custom checkbox — kecil, center, ikut tema */
+.note-editor ul[data-type="taskList"] li > label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+.note-editor ul[data-type="taskList"] li > label input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin: 0;
+  border-radius: 4px;
+  border: 1.5px solid var(--line);
+  background-color: var(--surface);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.55rem 0.55rem;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+.note-editor ul[data-type="taskList"] li > label input[type="checkbox"]:hover {
+  border-color: var(--primary);
+}
+.note-editor ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");
+}
+.note-editor ul[data-type="taskList"] li > div {
+  min-width: 0;
+}
+.note-editor [data-type="taskItem"][data-checked="true"] > div {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.note-editor blockquote {
+  border-left: 2px solid var(--line);
+  padding-left: 0.75rem;
+  color: var(--muted);
+  margin: 0.5rem 0;
+}
+.note-editor hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0.75rem 0;
+}
+.note-editor code {
+  background: var(--muted)/10;
+  border-radius: 4px;
+  padding: 0.1rem 0.3rem;
+  font-size: 0.9em;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.note-editor pre {
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+.note-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.note-editor a { color: var(--primary); text-decoration: underline; }
+.note-editor strong { font-weight: 700; }
+.note-editor em { font-style: italic; }
+.note-editor s { text-decoration: line-through; }
+.note-editor u { text-decoration: underline; }
+
+/* animations */
+@keyframes opencode-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes opencode-up {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes opencode-down {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(30px); opacity: 0; }
+}
+@keyframes opencode-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes opencode-pop {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes opencode-pop-out {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.96); opacity: 0; }
+}
+.animate-fade { animation: opencode-fade 180ms ease-out; }
+.animate-up { animation: opencode-up 220ms cubic-bezier(0.32, 0.72, 0, 1); }
+.animate-pop { animation: opencode-pop 180ms ease-out; }
+.animate-pop-out { animation: opencode-pop-out 160ms ease-in forwards; }
+.animate-down { animation: opencode-down 200ms ease-in forwards; }
+.animate-fade-out { animation: opencode-fade-out 200ms ease-in forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade, .animate-up, .animate-pop, .animate-pop-out, .animate-down, .animate-fade-out { animation: none; }
+}
+
+/* time wheel picker */
+.wheels {
+  height: 9rem;
+  scrollbar-width: none;
+}
+.wheels::-webkit-scrollbar {
+  display: none;
+}
+.wheel-scroll {
+  height: 100%;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.wheel-scroll::-webkit-scrollbar {
+  display: none;
+}
+.wheel-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  border-radius: 8px;
+  transition: color 120ms ease, background 120ms ease;
+}
+.wheel-selected {
+  color: var(--foreground);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border-radius: 8px;
+}
+.wheel-colon {
+  flex: 0 0 auto;
 }

@@ -1,31 +1,37 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChatIcon, GearIcon, HomeIcon, InboxIcon, NotesIcon } from "./icons";
 
 const tabs = [
-  { href: "/", label: "Home", icon: "🏠" },
-  { href: "/inbox", label: "Inbox", icon: "📥" },
-  { href: "/notes", label: "Notes", icon: "📝" },
-  { href: "/assistant", label: "Assistant", icon: "💬" },
-  { href: "/settings", label: "Settings", icon: "⚙️" },
+  { href: "/", label: "Home", Icon: HomeIcon },
+  { href: "/inbox", label: "Inbox", Icon: InboxIcon },
+  { href: "/notes", label: "Notes", Icon: NotesIcon },
+  { href: "/assistant", label: "Assistant", Icon: ChatIcon },
+  { href: "/settings", label: "Settings", Icon: GearIcon },
 ];
 
 export function TabBar() {
+  const pathname = usePathname();
   return (
-    <nav
-      aria-label="Primary"
-      className="flex border-t border-line bg-surface pb-safe"
-    >
-      {tabs.map((t) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs text-muted hover:text-foreground"
-        >
-          <span aria-hidden className="text-lg leading-none">
-            {t.icon}
-          </span>
-          {t.label}
-        </Link>
-      ))}
+    <nav aria-label="Primary" className="flex border-t border-line bg-surface pb-safe">
+      {tabs.map(({ href, label, Icon }) => {
+        const active = pathname === href;
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] transition-colors ${
+              active ? "text-primary" : "text-muted hover:text-foreground"
+            }`}
+          >
+            <Icon className="h-[22px] w-[22px]" />
+            {label}
+            {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

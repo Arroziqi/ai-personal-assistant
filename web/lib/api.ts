@@ -156,8 +156,24 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   listTasks: () => request<Task[]>("/tasks"),
-  createTask: (t: { title: string; priority?: string; dueDate?: string; dueTime?: string }) =>
-    request<Task>("/tasks", { method: "POST", body: JSON.stringify(t) }),
+  createTask: (t: {
+    title: string;
+    description?: string;
+    priority?: string;
+    dueDate?: string;
+    dueTime?: string;
+  }) => request<Task>("/tasks", { method: "POST", body: JSON.stringify(t) }),
+  updateTask: (
+    id: string,
+    patch: {
+      title?: string;
+      description?: string;
+      status?: string;
+      priority?: string;
+      dueDate?: string;
+      dueTime?: string;
+    },
+  ) => request<Task>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
   completeTask: (id: string) =>
     request<Task>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) }),
   deleteTask: (id: string) => request<void>(`/tasks/${id}`, { method: "DELETE" }),

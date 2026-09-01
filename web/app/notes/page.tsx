@@ -1,24 +1,44 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, getToken, type Extracted, type Note, type Summary } from "@/lib/api";
+import { ArrowLeftIcon, PlusIcon, SparklesIcon, TrashIcon } from "@/components/icons";
+import { Empty, ErrorBanner } from "@/components/ui";
+import TipTapEditor from "@/components/NoteEditor";
+
+function stripHtml(html: string): string {
+  if (!html) return "";
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return (doc.body.textContent || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function fmtDate(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
 
 export default function NotesPage() {
   const router = useRouter();
   const [notes, setNotes] = useState<Note[]>([]);
-  const [selected, setSelected] = useState<Note | null>(null);
+  const [view, setView] = useState<"list" | "edit">("list");
+  const [note, setNote] = useState<Note | null>(null);
   const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [newContent, setNewContent] = useState("");
+  const [html, setHtml] = useState("");
+  const htmlRef = useRef("");
   const [loading, setLoading] = useState(true);
-  const [aiLoading, setAiLoading] = useState(false);
   const [error, setError] = useState("");
+  const [savedAt, setSavedAt] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [extracted, setExtracted] = useState<Extracted | null>(null);
-  const [done, setDone] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const skipNext = useRef(false);
 
-  const load = async () => setNotes(await api.listNotes());
+  const load = useCallback(async () => setNotes(await api.listNotes()), []);
 
   useEffect(() => {
     if (!getToken()) {
@@ -38,55 +58,114 @@ export default function NotesPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, load]);
 
-  function pick(n: Note) {
-    setSelected(n);
+  const save = useCallback(async () => {
+    const stripped = stripHtml(html);
+    if (note === null && !stripped && !title.trim()) return;
+    setError("");
+    try {
+      if (note === null) {
+        // simpan HTML mentah agar heading/list/style kepertahankan
+        const created = await api.createNote(title, html || title || stripped);
+        setNote(created);
+        await load();
+        return;
+      }
+      const updated = await api.updateNote(note.id, { title, content: html || stripped });
+      setNote(updated);
+      setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save note");
+    }
+  }, [note, title, html, load]);
+
+  const handleEditorChange = useCallback((nextHtml: string) => {
+    htmlRef.current = nextHtml;
+    setHtml(nextHtml);
+  }, []);
+
+  useEffect(() => {
+    if (view !== "edit") return;
+    if (skipNext.current) {
+      skipNext.current = false;
+      return;
+    }
+    const t = setTimeout(save, 800);
+    return () => clearTimeout(t);
+  }, [title, html, view, save]);
+
+  function openNote(n: Note) {
+    skipNext.current = true;
+    setNote(n);
     setTitle(n.title);
-    setContent(n.content);
+    setHtml(n.content);
     setSummary(null);
     setExtracted(null);
     setError("");
-    setDone("");
+    setSavedAt("");
+    setView("edit");
   }
 
-  async function createNote(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newContent.trim()) return;
+  async function startNew() {
+    skipNext.current = true;
+    setNote(null);
+    setTitle("");
+    setHtml("");
+    setSummary(null);
+    setExtracted(null);
+    setError("");
+    setSavedAt("");
+    setView("edit");
+  }
+
+  async function goBack() {
+    if (view === "edit" && (htmlRef.current.trim() || title.trim())) {
+      try {
+        await save();
+      } catch {
+        /* keep editing on save failure */
+      }
+    }
+    try {
+      await load();
+    } catch {
+      /* stay */
+    }
+    setView("list");
+    setNote(null);
+    setTitle("");
+    setHtml("");
+  }
+
+  async function removeNote() {
+    if (!note) return;
     setError("");
     try {
-      await api.createNote("", newContent.trim());
-      setNewContent("");
+      await api.deleteNote(note.id);
+      setNote(null);
+      setTitle("");
+      setHtml("");
       await load();
+      setView("list");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create note");
+      setError(err instanceof Error ? err.message : "Could not delete");
     }
   }
 
-  async function saveNote() {
-    if (!selected) return;
-    setError("");
-    try {
-      const updated = await api.updateNote(selected.id, { title, content });
-      setSelected(updated);
-      await load();
-      setDone("Saved");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save");
-    }
-  }
-
-  async function aiTitleAndSummarize() {
-    if (!selected) return;
+  async function aiSummarize() {
+    const body = stripHtml(html);
+    if (!note || !body) return;
     setAiLoading(true);
     setError("");
     setSummary(null);
     try {
-      const s = await api.summarize(content);
+      const s = await api.summarize(body);
       setSummary(s);
       if (s.keyPoints[0] && !title.trim()) {
-        const updated = await api.updateNote(selected.id, { title: s.keyPoints[0] });
-        setSelected(updated);
+        const updated = await api.updateNote(note.id, { title: s.keyPoints[0] });
+        skipNext.current = true;
+        setNote(updated);
         setTitle(s.keyPoints[0]);
         await load();
       }
@@ -98,12 +177,13 @@ export default function NotesPage() {
   }
 
   async function aiExtract() {
-    if (!selected) return;
+    const body = stripHtml(html);
+    if (!note || !body) return;
     setAiLoading(true);
     setError("");
     setExtracted(null);
     try {
-      setExtracted(await api.extract(content));
+      setExtracted(await api.extract(body));
     } catch (err) {
       setError(err instanceof Error ? err.message : "AI unavailable");
     } finally {
@@ -111,137 +191,163 @@ export default function NotesPage() {
     }
   }
 
-  async function convertAction(action: string) {
-    setError("");
-    try {
-      await api.createTask({ title: action, priority: "medium" });
-      setDone(`Task created: "${action}"`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create task");
-    }
-  }
+  if (loading) return <div className="p-6 text-muted">Loading…</div>;
 
-  async function removeNote() {
-    if (!selected) return;
-    setError("");
-    try {
-      await api.deleteNote(selected.id);
-      setSelected(null);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete");
-    }
-  }
-
-  if (loading) return <div className="p-6 text-muted">Loading...</div>;
-
-  return (
-    <div className="space-y-4 p-4">
-      <header>
-        <h1 className="text-2xl font-semibold">Notes</h1>
-        <p className="text-muted">Capture and organize your knowledge.</p>
-      </header>
-
-      <form onSubmit={createNote} className="flex gap-2">
-        <input
-          value={newContent}
-          onChange={(e) => setNewContent(e.target.value)}
-          placeholder="+ New note (content)..."
-          className="flex-1 rounded-xl border border-line bg-surface px-3 py-3 text-sm outline-none focus:border-primary"
-        />
-        <button className="rounded-xl bg-primary px-4 text-sm font-medium text-white">Add</button>
-      </form>
-
-      {error && <p className="text-sm text-danger">{error}</p>}
-      {done && <p className="text-sm text-success">{done}</p>}
-
-      <ul className="space-y-2">
-        {notes.length === 0 && (
-          <li className="rounded-2xl border border-line bg-surface p-4 text-center text-sm text-muted">
-            No notes yet.
-          </li>
-        )}
-        {notes.map((n) => (
-          <li
-            key={n.id}
-            onClick={() => pick(n)}
-            className={`cursor-pointer rounded-2xl border bg-surface p-3 ${
-              selected?.id === n.id ? "border-primary" : "border-line"
-            }`}
+  if (view === "edit") {
+    return (
+      <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
+        <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-background px-3 py-2">
+          <button
+            onClick={goBack}
+            className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-muted hover:bg-muted/10 hover:text-foreground"
           >
-            <p className="text-sm font-medium">{n.title || "Untitled"}</p>
-            <p className="line-clamp-2 text-xs text-muted">{n.content}</p>
-          </li>
-        ))}
-      </ul>
+            <ArrowLeftIcon className="h-4 w-4" />
+            Notes
+          </button>
+          <div className="ml-auto flex items-center gap-3">
+            {savedAt && <span className="text-xs text-muted">Saved {savedAt}</span>}
+            {error && <span className="text-xs text-danger">Saved failed</span>}
+            <button
+              onClick={removeNote}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-danger hover:bg-danger/10"
+              aria-label="Delete note"
+            >
+              <TrashIcon className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
 
-      {selected && (
-        <div className="space-y-2 rounded-2xl border border-line bg-surface p-3">
+        <div className="px-5 pt-6 pb-4">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
+            placeholder="Add a title…"
+            className="note-title w-full bg-transparent text-[26px] font-semibold tracking-tight text-foreground outline-none placeholder:text-muted/50"
           />
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Content"
-            rows={5}
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
-          />
-          <div className="flex flex-wrap gap-2">
-            <button onClick={saveNote} className="rounded-lg bg-primary px-3 py-1.5 text-xs text-white">
-              Save
-            </button>
-            <button
-              onClick={aiTitleAndSummarize}
-              disabled={aiLoading}
-              className="rounded-lg bg-primary/10 px-3 py-1.5 text-xs text-primary"
-            >
-              {aiLoading ? "..." : "AI Summarize"}
-            </button>
-            <button
-              onClick={aiExtract}
-              disabled={aiLoading}
-              className="rounded-lg bg-primary/10 px-3 py-1.5 text-xs text-primary"
-            >
-              Extract
-            </button>
-            <button onClick={removeNote} className="rounded-lg border border-line px-3 py-1.5 text-xs text-danger">
-              Delete
-            </button>
-          </div>
-
-          {summary && (
-            <div className="rounded-xl bg-muted/10 p-2 text-sm">
-              <p className="font-medium">Summary</p>
-              <p className="text-muted">{summary.summary}</p>
-              {summary.actionItems.length > 0 && (
-                <p className="mt-1 text-xs text-muted">Action items: {summary.actionItems.join(", ")}</p>
-              )}
-            </div>
-          )}
-
-          {extracted && (
-            <div className="rounded-xl bg-muted/10 p-2 text-sm">
-              <p className="font-medium">Extracted</p>
-              {extracted.people.length > 0 && <p className="text-muted">People: {extracted.people.join(", ")}</p>}
-              {extracted.dates.length > 0 && <p className="text-muted">Dates: {extracted.dates.join(", ")}</p>}
-              {extracted.actionItems.map((a, i) => (
-                <div key={i} className="mt-1 flex items-center justify-between">
-                  <span className="text-muted">• {a}</span>
-                  <button
-                    onClick={() => convertAction(a)}
-                    className="rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary"
-                  >
-                    → task
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
+
+        <div className="mx-5 border-t border-dashed border-line" />
+
+        <div className="flex-1 px-2 pt-2">
+          <TipTapEditor
+            key={note?.id ?? "new"}
+            content={html}
+            onChange={handleEditorChange}
+          />
+        </div>
+
+        <footer className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-line bg-background px-4 py-2">
+          <button
+            onClick={aiSummarize}
+            disabled={aiLoading || !note}
+            className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-xs font-medium text-primary disabled:opacity-50"
+          >
+            <SparklesIcon className="h-4 w-4" />
+            {aiLoading ? "Working…" : "Summarize"}
+          </button>
+          <button
+            onClick={aiExtract}
+            disabled={aiLoading || !note}
+            className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-xs font-medium text-primary disabled:opacity-50"
+          >
+            <SparklesIcon className="h-4 w-4" />
+            Extract actions
+          </button>
+        </footer>
+
+        {summary && (
+          <div className="mx-4 mb-4 rounded-2xl border border-line bg-muted/5 p-3 text-sm">
+            <p className="font-semibold">Summary</p>
+            <p className="mt-1 text-muted">{summary.summary}</p>
+            {summary.actionItems.length > 0 && (
+              <p className="mt-2 text-xs text-muted">Action items: {summary.actionItems.join(", ")}</p>
+            )}
+          </div>
+        )}
+
+        {extracted && (
+          <div className="mx-4 mb-4 rounded-2xl border border-line bg-muted/5 p-3 text-sm">
+            <p className="font-semibold">Extracted</p>
+            {extracted.people.length > 0 && <p className="mt-1 text-muted">People: {extracted.people.join(", ")}</p>}
+            {extracted.dates.length > 0 && <p className="text-muted">Dates: {extracted.dates.join(", ")}</p>}
+            {extracted.actionItems.map((a, i) => (
+              <div key={i} className="mt-1.5 flex items-center justify-between gap-2">
+                <span className="text-muted">• {a}</span>
+                <button
+                  onClick={async () => {
+                    try {
+                      await api.createTask({ title: a, priority: "medium" });
+                      setError("");
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not create task");
+                    }
+                  }}
+                  className="shrink-0 rounded-md bg-primary/10 px-2 py-1 text-xs text-primary"
+                >
+                  → task
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
+          <p className="mt-0.5 text-sm text-muted">
+            {notes.length} note{notes.length !== 1 ? "s" : ""}
+          </p>
+        </div>
+        <button
+          onClick={startNew}
+          className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/25 transition-transform active:scale-95"
+          aria-label="New note"
+        >
+          <PlusIcon className="h-5 w-5" />
+        </button>
+      </div>
+
+      <ErrorBanner message={error} />
+
+      {notes.length === 0 ? (
+        <Empty
+          title="No notes yet"
+          hint="Notes are your collection — write freely."
+          action={
+            <button
+              onClick={startNew}
+              className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white"
+            >
+              + New Note
+            </button>
+          }
+        />
+      ) : (
+        <ul className="grid grid-cols-2 gap-2">
+          {notes.map((n) => (
+            <li key={n.id}>
+              <button
+                onClick={() => openNote(n)}
+                className="group flex h-full w-full flex-col items-start rounded-2xl border border-line bg-surface p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
+              >
+                <p className="line-clamp-1 w-full text-sm font-semibold">
+                  {n.title || stripHtml(n.content).split("\n")[0] || "Untitled"}
+                </p>
+                {n.title && (
+                  <p className="mt-1 line-clamp-3 w-full whitespace-pre-wrap text-xs leading-relaxed text-muted">
+                    {stripHtml(n.content)}
+                  </p>
+                )}
+                <span className="mt-2 text-[10px] text-muted/70">{fmtDate(n.updatedAt)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
