@@ -1,6 +1,6 @@
 basePath: /api/v1
 definitions:
-  ai.Extracted:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Extracted:
     properties:
       actionItems:
         items:
@@ -15,7 +15,7 @@ definitions:
           type: string
         type: array
     type: object
-  ai.Organized:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Organized:
     properties:
       confidence:
         type: number
@@ -33,7 +33,7 @@ definitions:
         description: task | reminder | note | event
         type: string
     type: object
-  ai.Summary:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Summary:
     properties:
       actionItems:
         items:
@@ -46,7 +46,7 @@ definitions:
       summary:
         type: string
     type: object
-  domain.Conversation:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Conversation:
     properties:
       createdAt:
         type: string
@@ -57,7 +57,7 @@ definitions:
       userId:
         type: string
     type: object
-  domain.InboxItem:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem:
     properties:
       aiResult: {}
       content:
@@ -77,7 +77,7 @@ definitions:
       userId:
         type: string
     type: object
-  domain.Integration:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration:
     properties:
       createdAt:
         type: string
@@ -94,7 +94,7 @@ definitions:
       userId:
         type: string
     type: object
-  domain.Note:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note:
     properties:
       content:
         type: string
@@ -109,7 +109,7 @@ definitions:
       userId:
         type: string
     type: object
-  domain.Reminder:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder:
     properties:
       createdAt:
         type: string
@@ -126,7 +126,7 @@ definitions:
       userId:
         type: string
     type: object
-  domain.Task:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task:
     properties:
       completedAt:
         type: string
@@ -153,21 +153,36 @@ definitions:
       userId:
         type: string
     type: object
-  httpapi.chatReq:
+  github_com_tpcahmad5054_ai-assistent_backend_internal_store.SearchResult:
+    properties:
+      notes:
+        items:
+          $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note'
+        type: array
+      reminders:
+        items:
+          $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder'
+        type: array
+      tasks:
+        items:
+          $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task'
+        type: array
+    type: object
+  internal_httpapi.chatReq:
     properties:
       conversationId:
         type: string
       message:
         type: string
     type: object
-  httpapi.chatResp:
+  internal_httpapi.chatResp:
     properties:
       conversationId:
         type: string
       reply:
         type: string
     type: object
-  httpapi.createInboxReq:
+  internal_httpapi.createInboxReq:
     properties:
       content:
         type: string
@@ -176,14 +191,14 @@ definitions:
       source:
         type: string
     type: object
-  httpapi.createNoteReq:
+  internal_httpapi.createNoteReq:
     properties:
       content:
         type: string
       title:
         type: string
     type: object
-  httpapi.createReminderReq:
+  internal_httpapi.createReminderReq:
     properties:
       remindAt:
         type: string
@@ -192,7 +207,7 @@ definitions:
       title:
         type: string
     type: object
-  httpapi.createTaskReq:
+  internal_httpapi.createTaskReq:
     properties:
       description:
         type: string
@@ -209,31 +224,31 @@ definitions:
       title:
         type: string
     type: object
-  httpapi.healthResponse:
+  internal_httpapi.healthResponse:
     properties:
       status:
         type: string
     type: object
-  httpapi.httpError:
+  internal_httpapi.httpError:
     properties:
       error:
         type: string
       message:
         type: string
     type: object
-  httpapi.loginReq:
+  internal_httpapi.loginReq:
     properties:
       email:
         type: string
       password:
         type: string
     type: object
-  httpapi.organizeReq:
+  internal_httpapi.organizeReq:
     properties:
       text:
         type: string
     type: object
-  httpapi.registerReq:
+  internal_httpapi.registerReq:
     properties:
       email:
         type: string
@@ -242,40 +257,58 @@ definitions:
       password:
         type: string
     type: object
-  httpapi.setIntegrationReq:
+  internal_httpapi.setIntegrationReq:
     properties:
       externalAccountId:
         type: string
       status:
         type: string
     type: object
-  httpapi.summarizeReq:
+  internal_httpapi.summarizeReq:
     properties:
       content:
         type: string
     type: object
-  httpapi.tokenResp:
+  internal_httpapi.telegramLinkCompleteReq:
+    properties:
+      fromId:
+        type: string
+      token:
+        type: string
+    type: object
+  internal_httpapi.telegramLinkStartResp:
+    properties:
+      bot:
+        type: string
+      deepLink:
+        type: string
+      expiresAt:
+        type: string
+      token:
+        type: string
+    type: object
+  internal_httpapi.tokenResp:
     properties:
       accessToken:
         type: string
       user:
-        $ref: '#/definitions/httpapi.userDTO'
+        $ref: '#/definitions/internal_httpapi.userDTO'
     type: object
-  httpapi.updateNoteReq:
+  internal_httpapi.updateNoteReq:
     properties:
       content:
         type: string
       title:
         type: string
     type: object
-  httpapi.updateReminderReq:
+  internal_httpapi.updateReminderReq:
     properties:
       remindAt:
         type: string
       title:
         type: string
     type: object
-  httpapi.updateTaskReq:
+  internal_httpapi.updateTaskReq:
     properties:
       description:
         type: string
@@ -290,7 +323,7 @@ definitions:
       title:
         type: string
     type: object
-  httpapi.userDTO:
+  internal_httpapi.userDTO:
     properties:
       email:
         type: string
@@ -298,21 +331,6 @@ definitions:
         type: string
       name:
         type: string
-    type: object
-  store.SearchResult:
-    properties:
-      notes:
-        items:
-          $ref: '#/definitions/domain.Note'
-        type: array
-      reminders:
-        items:
-          $ref: '#/definitions/domain.Reminder'
-        type: array
-      tasks:
-        items:
-          $ref: '#/definitions/domain.Task'
-        type: array
     type: object
 host: localhost:8080
 info:
@@ -336,18 +354,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.chatReq'
+          $ref: '#/definitions/internal_httpapi.chatReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/httpapi.chatResp'
+            $ref: '#/definitions/internal_httpapi.chatResp'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Chat
@@ -364,18 +382,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.summarizeReq'
+          $ref: '#/definitions/internal_httpapi.summarizeReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ai.Extracted'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Extracted'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Extract
@@ -394,18 +412,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.organizeReq'
+          $ref: '#/definitions/internal_httpapi.organizeReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ai.Organized'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Organized'
         "503":
           description: AI unavailable
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Organize
@@ -422,18 +440,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.summarizeReq'
+          $ref: '#/definitions/internal_httpapi.summarizeReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ai.Summary'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Summary'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Summarize
@@ -450,18 +468,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.loginReq'
+          $ref: '#/definitions/internal_httpapi.loginReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/httpapi.tokenResp'
+            $ref: '#/definitions/internal_httpapi.tokenResp'
         "401":
           description: invalid credentials
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       summary: Login
       tags:
       - auth
@@ -486,11 +504,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/httpapi.tokenResp'
+            $ref: '#/definitions/internal_httpapi.tokenResp'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Refresh
@@ -507,22 +525,22 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.registerReq'
+          $ref: '#/definitions/internal_httpapi.registerReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/httpapi.tokenResp'
+            $ref: '#/definitions/internal_httpapi.tokenResp'
         "409":
           description: email already taken
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
         "422":
           description: validation
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       summary: Register
       tags:
       - auth
@@ -536,7 +554,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/domain.Conversation'
+              $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Conversation'
             type: array
       security:
       - BearerAuth: []
@@ -552,7 +570,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/httpapi.healthResponse'
+            $ref: '#/definitions/internal_httpapi.healthResponse'
       summary: Health check
       tags:
       - health
@@ -566,7 +584,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/domain.InboxItem'
+              $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem'
             type: array
       security:
       - BearerAuth: []
@@ -583,18 +601,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.createInboxReq'
+          $ref: '#/definitions/internal_httpapi.createInboxReq'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/domain.InboxItem'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Create inbox item (capture)
@@ -615,7 +633,7 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Delete inbox item
@@ -638,15 +656,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/domain.InboxItem'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Process inbox item
@@ -662,7 +680,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/domain.Integration'
+              $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration'
             type: array
       security:
       - BearerAuth: []
@@ -685,17 +703,63 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.setIntegrationReq'
+          $ref: '#/definitions/internal_httpapi.setIntegrationReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/domain.Integration'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration'
       security:
       - BearerAuth: []
       summary: Set integration status
+      tags:
+      - integrations
+  /api/v1/integrations/telegram/complete:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Dipanggil webhook handler saat /start <token> diterima.
+        Consume token lalu bind from.id ke user. Endpoint ini
+        tetaap diproteksi (back-channel safety net); happy path
+        tidak memerlukan client call.
+      parameters:
+      - description: token + fromId
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_httpapi.telegramLinkCompleteReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration'
+      security:
+      - BearerAuth: []
+      summary: Complete Telegram link (internal-ish)
+      tags:
+      - integrations
+  /api/v1/integrations/telegram/start:
+    get:
+      description: |-
+        Generate one-time token + deep-link utk di-klik user di HP.
+        User mengetik /start <token> di bot; backend consume token lalu
+        bind from.id Telegram ke akun ini (E2E-TELEGRAM-001).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_httpapi.telegramLinkStartResp'
+      security:
+      - BearerAuth: []
+      summary: Start Telegram link
       tags:
       - integrations
   /api/v1/notes:
@@ -708,7 +772,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/domain.Note'
+              $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note'
             type: array
       security:
       - BearerAuth: []
@@ -725,18 +789,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.createNoteReq'
+          $ref: '#/definitions/internal_httpapi.createNoteReq'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/domain.Note'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Create note
@@ -757,7 +821,7 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Delete note
@@ -777,11 +841,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/domain.Note'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Get note
@@ -802,18 +866,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.updateNoteReq'
+          $ref: '#/definitions/internal_httpapi.updateNoteReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/domain.Note'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Update note
@@ -829,7 +893,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/domain.Reminder'
+              $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder'
             type: array
       security:
       - BearerAuth: []
@@ -846,18 +910,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.createReminderReq'
+          $ref: '#/definitions/internal_httpapi.createReminderReq'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/domain.Reminder'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Create reminder
@@ -878,7 +942,7 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Delete reminder
@@ -899,18 +963,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.updateReminderReq'
+          $ref: '#/definitions/internal_httpapi.updateReminderReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/domain.Reminder'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Update reminder
@@ -926,7 +990,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/domain.Reminder'
+              $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder'
             type: array
       security:
       - BearerAuth: []
@@ -948,7 +1012,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/store.SearchResult'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_store.SearchResult'
       security:
       - BearerAuth: []
       summary: Search
@@ -969,7 +1033,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/domain.Task'
+              $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task'
             type: array
       security:
       - BearerAuth: []
@@ -986,18 +1050,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.createTaskReq'
+          $ref: '#/definitions/internal_httpapi.createTaskReq'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/domain.Task'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Create task
@@ -1018,7 +1082,7 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Delete task
@@ -1038,11 +1102,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/domain.Task'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Get task
@@ -1063,18 +1127,18 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/httpapi.updateTaskReq'
+          $ref: '#/definitions/internal_httpapi.updateTaskReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/domain.Task'
+            $ref: '#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/httpapi.httpError'
+            $ref: '#/definitions/internal_httpapi.httpError'
       security:
       - BearerAuth: []
       summary: Update task
@@ -1085,8 +1149,10 @@ paths:
       consumes:
       - application/json
       description: |-
-        Terima pesan Telegram, normalisasi → AI → task/reminder, balas.
-        Sender yang tak terhubung TIDAK memodifikasi data (E2E-TELEGRAM-007).
+        Terima pesan Telegram. Alur:
+        1. /start <token>  → consume link token, bind from.id ke user (E2E-TELEGRAM-001)
+        2. Pesan biasa dari sender terhubung → AI → task/reminder (E2E-TELEGRAM-003/005)
+        3. Pesan dari sender tak terhubung → ack 200, no-op (E2E-TELEGRAM-007)
       responses:
         "200":
           description: OK

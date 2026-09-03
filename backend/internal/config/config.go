@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"os"
 	"strings"
+	"time"
 )
 
 // Config membaca segala pengaturan dari environment variable.
@@ -21,7 +22,9 @@ type Config struct {
 	GeminiModel string
 	// Provider selection
 	AIProvider string
-	TelegramToken string
+	TelegramToken  string
+	TelegramBotUsername string
+	LinkTokenTTL  time.Duration
 	TokenTTL    int // menit
 }
 
@@ -39,8 +42,10 @@ func Load() Config {
 		GeminiKey:   os.Getenv("GEMINI_API_KEY"),
 		GeminiModel: getenv("GEMINI_MODEL", "gemini-3.6-flash"),
 		AIProvider:  getenv("AI_PROVIDER", "auto"),
-		TelegramToken: os.Getenv("TELEGRAM_BOT_TOKEN"),
-		TokenTTL:      60 * 24, // 1 hari (menit)
+		TelegramToken:     os.Getenv("TELEGRAM_BOT_TOKEN"),
+		TelegramBotUsername: getenv("TELEGRAM_BOT_USERNAME", ""),
+		LinkTokenTTL:      10 * time.Minute,
+		TokenTTL:          60 * 24, // 1 hari (menit)
 	}
 }
 

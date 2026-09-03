@@ -85,3 +85,58 @@ func (p *Postgres) GetUserIDByIntegration(ctx context.Context, provider, externa
 	}
 	return uid, nil
 }
+
+// CreateLinkToken menyimpan one-time token untuk flow /start <token>.
+// Token sudah di-random di sisi caller; hanya disimpan di sini.
+func (p *Postgres) CreateLinkToken(ctx context.Context, token, userID string, ttl time.Duration) error {
+	expires := time.Now().UTC().Add(ttl)
+	_, err := p.pool.Exec(ctx,
+		`INSERT INTO telegram_link_tokens (token, user_id, expires_at) VALUES ($1,$2,$3)`,
+		token, userID, expires)
+	return err
+}
+
+// ConsumeLinkToken me-resolve token ke user_id DAN menandai consumed.
+// Return ("", nil) bila token tidak ada / kedaluwarsa / sudah pernah dipakai.
+func (p *Postgres) ConsumeLinkToken(ctx context.Context, token string) (string, error) {
+	var uid string
+	err := p.pool.QueryRow(ctx,
+		`UPDATE telegram_link_tokens
+		 SET consumed_at = now()
+		 WHERE token=$1 AND consumed_at IS NULL AND expires_at > now()
+		 RETURNING user_id`, token).Scan(&uid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return uid, nil
+}
+
+// BindTelegramAccount mengikat telegramFromID ke user + menandai connected.
+// Idempotent: kalau user sudah punya account_id berbeda, di-overwrite.
+func (p *Postgres) BindTelegramAccount(ctx context.Context, userID, telegramFromID string) (*domain.Integration, error) {
+	if _, err := p.EnsureIntegration(ctx, userID, "telegram"); err != nil {
+		return nil, err
+	}
+	return p.SetIntegrationStatus(ctx, userID, "telegram", domain.IntegrationConnected, telegramFromID)
+}
+
+// GetUserIDByTelegramAccount helper untuk look up user by external_account_id
+// tanpa filter status (dipakai saat /start untuk cek apakah sender ini
+// sudah pernah di-bind ke user lain — deteksi akun ganti).
+func (p *Postgres) GetUserIDByTelegramAccount(ctx context.Context, telegramFromID string) (string, error) {
+	var uid string
+	err := p.pool.QueryRow(ctx,
+		`SELECT user_id FROM integrations
+		 WHERE provider='telegram' AND external_account_id=$1`,
+		telegramFromID).Scan(&uid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return uid, nil
+}

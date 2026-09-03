@@ -40,7 +40,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.chatReq"
+                            "$ref": "#/definitions/internal_httpapi.chatReq"
                         }
                     }
                 ],
@@ -48,13 +48,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.chatResp"
+                            "$ref": "#/definitions/internal_httpapi.chatResp"
                         }
                     },
                     "503": {
                         "description": "Service Unavailable",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -85,7 +85,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.summarizeReq"
+                            "$ref": "#/definitions/internal_httpapi.summarizeReq"
                         }
                     }
                 ],
@@ -93,13 +93,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ai.Extracted"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Extracted"
                         }
                     },
                     "503": {
                         "description": "Service Unavailable",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -130,7 +130,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.organizeReq"
+                            "$ref": "#/definitions/internal_httpapi.organizeReq"
                         }
                     }
                 ],
@@ -138,13 +138,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ai.Organized"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Organized"
                         }
                     },
                     "503": {
                         "description": "AI unavailable",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -175,7 +175,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.summarizeReq"
+                            "$ref": "#/definitions/internal_httpapi.summarizeReq"
                         }
                     }
                 ],
@@ -183,13 +183,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ai.Summary"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Summary"
                         }
                     },
                     "503": {
                         "description": "Service Unavailable",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -215,7 +215,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.loginReq"
+                            "$ref": "#/definitions/internal_httpapi.loginReq"
                         }
                     }
                 ],
@@ -223,13 +223,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.tokenResp"
+                            "$ref": "#/definitions/internal_httpapi.tokenResp"
                         }
                     },
                     "401": {
                         "description": "invalid credentials",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -273,13 +273,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.tokenResp"
+                            "$ref": "#/definitions/internal_httpapi.tokenResp"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -305,7 +305,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.registerReq"
+                            "$ref": "#/definitions/internal_httpapi.registerReq"
                         }
                     }
                 ],
@@ -313,19 +313,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.tokenResp"
+                            "$ref": "#/definitions/internal_httpapi.tokenResp"
                         }
                     },
                     "409": {
                         "description": "email already taken",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     },
                     "422": {
                         "description": "validation",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -352,7 +352,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.Conversation"
+                                "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Conversation"
                             }
                         }
                     }
@@ -373,7 +373,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.healthResponse"
+                            "$ref": "#/definitions/internal_httpapi.healthResponse"
                         }
                     }
                 }
@@ -400,7 +400,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.InboxItem"
+                                "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem"
                             }
                         }
                     }
@@ -430,7 +430,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.createInboxReq"
+                            "$ref": "#/definitions/internal_httpapi.createInboxReq"
                         }
                     }
                 ],
@@ -438,13 +438,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/domain.InboxItem"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -478,7 +478,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -512,19 +512,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/domain.InboxItem"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     },
                     "503": {
                         "description": "Service Unavailable",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -551,8 +551,72 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.Integration"
+                                "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/integrations/telegram/complete": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Dipanggil webhook handler saat /start \u003ctoken\u003e diterima.\nConsume token lalu bind from.id ke user. Endpoint ini\ntetaap diproteksi (back-channel safety net); happy path\ntidak memerlukan client call.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "integrations"
+                ],
+                "summary": "Complete Telegram link (internal-ish)",
+                "parameters": [
+                    {
+                        "description": "token + fromId",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.telegramLinkCompleteReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/integrations/telegram/start": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate one-time token + deep-link utk di-klik user di HP.\nUser mengetik /start \u003ctoken\u003e di bot; backend consume token lalu\nbind from.id Telegram ke akun ini (E2E-TELEGRAM-001).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "integrations"
+                ],
+                "summary": "Start Telegram link",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.telegramLinkStartResp"
                         }
                     }
                 }
@@ -590,7 +654,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.setIntegrationReq"
+                            "$ref": "#/definitions/internal_httpapi.setIntegrationReq"
                         }
                     }
                 ],
@@ -598,7 +662,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/domain.Integration"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration"
                         }
                     }
                 }
@@ -625,7 +689,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.Note"
+                                "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note"
                             }
                         }
                     }
@@ -655,7 +719,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.createNoteReq"
+                            "$ref": "#/definitions/internal_httpapi.createNoteReq"
                         }
                     }
                 ],
@@ -663,13 +727,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/domain.Note"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -703,13 +767,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/domain.Note"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -741,7 +805,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -777,7 +841,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.updateNoteReq"
+                            "$ref": "#/definitions/internal_httpapi.updateNoteReq"
                         }
                     }
                 ],
@@ -785,13 +849,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/domain.Note"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -818,7 +882,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.Reminder"
+                                "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder"
                             }
                         }
                     }
@@ -848,7 +912,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.createReminderReq"
+                            "$ref": "#/definitions/internal_httpapi.createReminderReq"
                         }
                     }
                 ],
@@ -856,13 +920,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/domain.Reminder"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -889,7 +953,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.Reminder"
+                                "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder"
                             }
                         }
                     }
@@ -924,7 +988,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -960,7 +1024,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.updateReminderReq"
+                            "$ref": "#/definitions/internal_httpapi.updateReminderReq"
                         }
                     }
                 ],
@@ -968,13 +1032,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/domain.Reminder"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -1008,7 +1072,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/store.SearchResult"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_store.SearchResult"
                         }
                     }
                 }
@@ -1043,7 +1107,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/domain.Task"
+                                "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task"
                             }
                         }
                     }
@@ -1073,7 +1137,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.createTaskReq"
+                            "$ref": "#/definitions/internal_httpapi.createTaskReq"
                         }
                     }
                 ],
@@ -1081,13 +1145,13 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/domain.Task"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -1121,13 +1185,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/domain.Task"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -1159,7 +1223,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -1195,7 +1259,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/httpapi.updateTaskReq"
+                            "$ref": "#/definitions/internal_httpapi.updateTaskReq"
                         }
                     }
                 ],
@@ -1203,13 +1267,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/domain.Task"
+                            "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/httpapi.httpError"
+                            "$ref": "#/definitions/internal_httpapi.httpError"
                         }
                     }
                 }
@@ -1217,7 +1281,7 @@ const docTemplate = `{
         },
         "/webhooks/telegram": {
             "post": {
-                "description": "Terima pesan Telegram, normalisasi → AI → task/reminder, balas.\nSender yang tak terhubung TIDAK memodifikasi data (E2E-TELEGRAM-007).",
+                "description": "Terima pesan Telegram. Alur:\n1. /start \u003ctoken\u003e  → consume link token, bind from.id ke user (E2E-TELEGRAM-001)\n2. Pesan biasa dari sender terhubung → AI → task/reminder (E2E-TELEGRAM-003/005)\n3. Pesan dari sender tak terhubung → ack 200, no-op (E2E-TELEGRAM-007)",
                 "consumes": [
                     "application/json"
                 ],
@@ -1234,7 +1298,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "ai.Extracted": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Extracted": {
             "type": "object",
             "properties": {
                 "actionItems": {
@@ -1257,7 +1321,7 @@ const docTemplate = `{
                 }
             }
         },
-        "ai.Organized": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Organized": {
             "type": "object",
             "properties": {
                 "confidence": {
@@ -1284,7 +1348,7 @@ const docTemplate = `{
                 }
             }
         },
-        "ai.Summary": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_ai.Summary": {
             "type": "object",
             "properties": {
                 "actionItems": {
@@ -1304,7 +1368,7 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.Conversation": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Conversation": {
             "type": "object",
             "properties": {
                 "createdAt": {
@@ -1321,7 +1385,7 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.InboxItem": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_domain.InboxItem": {
             "type": "object",
             "properties": {
                 "aiResult": {},
@@ -1351,7 +1415,7 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.Integration": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Integration": {
             "type": "object",
             "properties": {
                 "createdAt": {
@@ -1377,7 +1441,7 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.Note": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note": {
             "type": "object",
             "properties": {
                 "content": {
@@ -1400,7 +1464,7 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.Reminder": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder": {
             "type": "object",
             "properties": {
                 "createdAt": {
@@ -1426,7 +1490,7 @@ const docTemplate = `{
                 }
             }
         },
-        "domain.Task": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task": {
             "type": "object",
             "properties": {
                 "completedAt": {
@@ -1467,7 +1531,30 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.chatReq": {
+        "github_com_tpcahmad5054_ai-assistent_backend_internal_store.SearchResult": {
+            "type": "object",
+            "properties": {
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Note"
+                    }
+                },
+                "reminders": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Reminder"
+                    }
+                },
+                "tasks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_tpcahmad5054_ai-assistent_backend_internal_domain.Task"
+                    }
+                }
+            }
+        },
+        "internal_httpapi.chatReq": {
             "type": "object",
             "properties": {
                 "conversationId": {
@@ -1478,7 +1565,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.chatResp": {
+        "internal_httpapi.chatResp": {
             "type": "object",
             "properties": {
                 "conversationId": {
@@ -1489,7 +1576,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.createInboxReq": {
+        "internal_httpapi.createInboxReq": {
             "type": "object",
             "properties": {
                 "content": {
@@ -1503,7 +1590,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.createNoteReq": {
+        "internal_httpapi.createNoteReq": {
             "type": "object",
             "properties": {
                 "content": {
@@ -1514,7 +1601,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.createReminderReq": {
+        "internal_httpapi.createReminderReq": {
             "type": "object",
             "properties": {
                 "remindAt": {
@@ -1528,7 +1615,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.createTaskReq": {
+        "internal_httpapi.createTaskReq": {
             "type": "object",
             "properties": {
                 "description": {
@@ -1554,7 +1641,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.healthResponse": {
+        "internal_httpapi.healthResponse": {
             "type": "object",
             "properties": {
                 "status": {
@@ -1562,7 +1649,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.httpError": {
+        "internal_httpapi.httpError": {
             "type": "object",
             "properties": {
                 "error": {
@@ -1573,7 +1660,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.loginReq": {
+        "internal_httpapi.loginReq": {
             "type": "object",
             "properties": {
                 "email": {
@@ -1584,7 +1671,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.organizeReq": {
+        "internal_httpapi.organizeReq": {
             "type": "object",
             "properties": {
                 "text": {
@@ -1592,7 +1679,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.registerReq": {
+        "internal_httpapi.registerReq": {
             "type": "object",
             "properties": {
                 "email": {
@@ -1606,7 +1693,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.setIntegrationReq": {
+        "internal_httpapi.setIntegrationReq": {
             "type": "object",
             "properties": {
                 "externalAccountId": {
@@ -1617,7 +1704,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.summarizeReq": {
+        "internal_httpapi.summarizeReq": {
             "type": "object",
             "properties": {
                 "content": {
@@ -1625,18 +1712,46 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.tokenResp": {
+        "internal_httpapi.telegramLinkCompleteReq": {
+            "type": "object",
+            "properties": {
+                "fromId": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_httpapi.telegramLinkStartResp": {
+            "type": "object",
+            "properties": {
+                "bot": {
+                    "type": "string"
+                },
+                "deepLink": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_httpapi.tokenResp": {
             "type": "object",
             "properties": {
                 "accessToken": {
                     "type": "string"
                 },
                 "user": {
-                    "$ref": "#/definitions/httpapi.userDTO"
+                    "$ref": "#/definitions/internal_httpapi.userDTO"
                 }
             }
         },
-        "httpapi.updateNoteReq": {
+        "internal_httpapi.updateNoteReq": {
             "type": "object",
             "properties": {
                 "content": {
@@ -1647,7 +1762,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.updateReminderReq": {
+        "internal_httpapi.updateReminderReq": {
             "type": "object",
             "properties": {
                 "remindAt": {
@@ -1658,7 +1773,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.updateTaskReq": {
+        "internal_httpapi.updateTaskReq": {
             "type": "object",
             "properties": {
                 "description": {
@@ -1681,7 +1796,7 @@ const docTemplate = `{
                 }
             }
         },
-        "httpapi.userDTO": {
+        "internal_httpapi.userDTO": {
             "type": "object",
             "properties": {
                 "email": {
@@ -1692,29 +1807,6 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
-                }
-            }
-        },
-        "store.SearchResult": {
-            "type": "object",
-            "properties": {
-                "notes": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.Note"
-                    }
-                },
-                "reminders": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.Reminder"
-                    }
-                },
-                "tasks": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/domain.Task"
-                    }
                 }
             }
         }

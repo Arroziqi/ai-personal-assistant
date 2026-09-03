@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
 	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
@@ -28,8 +29,10 @@ type tgUpdate struct {
 }
 
 // @Summary      Telegram webhook
-// @Description  Terima pesan Telegram, normalisasi → AI → task/reminder, balas.
-// @Description  Sender yang tak terhubung TIDAK memodifikasi data (E2E-TELEGRAM-007).
+// @Description  Terima pesan Telegram. Alur:
+// @Description  1. /start <token>  → consume link token, bind from.id ke user (E2E-TELEGRAM-001)
+// @Description  2. Pesan biasa dari sender terhubung → AI → task/reminder (E2E-TELEGRAM-003/005)
+// @Description  3. Pesan dari sender tak terhubung → ack 200, no-op (E2E-TELEGRAM-007)
 // @Tags         integrations
 // @Accept       json
 // @Success      200
@@ -49,6 +52,14 @@ func (h *TelegramHandler) Webhook(w http.ResponseWriter, r *http.Request) {
 	chatID := msg.Chat.ID
 	fromID := fmt.Sprintf("%d", msg.From.ID)
 
+	// /start <token> handled BEFORE authorization check: sender belum
+	// terhubung di titik ini — justru itulah yang mau di-bind.
+	if token, ok := parseStartToken(msg.Text); ok {
+		h.handleStart(r.Context(), fromID, chatID, token)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	// E2E-TELEGRAM-007: hanya sender yang terhubung (authorization)
 	uid, err := h.store.GetUserIDByIntegration(r.Context(), "telegram", fromID)
 	if err != nil || uid == "" {
@@ -67,6 +78,42 @@ func (h *TelegramHandler) Webhook(w http.ResponseWriter, r *http.Request) {
 	reply := h.applyIntent(r.Context(), uid, out)
 	_ = h.sender.SendMessage(r.Context(), chatID, reply)
 	w.WriteHeader(http.StatusOK)
+}
+
+// parseStartToken extract token dari "/start <token>" atau "/start<token>".
+// Return ("", false) bila bukan command /start.
+func parseStartToken(text string) (string, bool) {
+	t := strings.TrimSpace(text)
+	if !strings.HasPrefix(t, "/start") {
+		return "", false
+	}
+	rest := strings.TrimSpace(strings.TrimPrefix(t, "/start"))
+	if rest == "" {
+		return "", true // /start tanpa token — treat as command tapi no-op
+	}
+	return rest, true
+}
+
+// handleStart consume link token + bind from.id. Reply singkat ke user.
+// Idempotent: token invalid/expired → diam.
+func (h *TelegramHandler) handleStart(ctx context.Context, fromID string, chatID int64, token string) {
+	uid, err := h.store.ConsumeLinkToken(ctx, token)
+	if err != nil || uid == "" {
+		_ = h.sender.SendMessage(ctx, chatID,
+			"Link expired or invalid. Please generate a new one from the app.")
+		return
+	}
+	// deteksi akun ganti
+	if existing, _ := h.store.GetUserIDByTelegramAccount(ctx, fromID); existing != "" && existing != uid {
+		_ = h.sender.SendMessage(ctx, chatID,
+			"This Telegram account is already linked to another user.")
+		return
+	}
+	if _, err := h.store.BindTelegramAccount(ctx, uid, fromID); err != nil {
+		_ = h.sender.SendMessage(ctx, chatID, "Failed to link account. Try again later.")
+		return
+	}
+	_ = h.sender.SendMessage(ctx, chatID, "Linked! Send me any message and I'll organize it for you.")
 }
 
 // applyIntent membuat task/reminder atau menaruh ke inbox sesuai hasil AI,

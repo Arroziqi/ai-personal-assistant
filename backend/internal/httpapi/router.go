@@ -81,9 +81,16 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/search", Auth(s.cfg.JWTSecret, searchH.Search))
 
 	// Integrations (protected)
-	integH := IntegrationHandler{store: s.store}
+	integH := IntegrationHandler{
+		store:  s.store,
+		bot:    s.cfg.TelegramBotUsername,
+		ttl:    s.cfg.LinkTokenTTL,
+		sender: s.tg,
+	}
 	mux.HandleFunc("GET /api/v1/integrations", Auth(s.cfg.JWTSecret, integH.List))
 	mux.HandleFunc("PATCH /api/v1/integrations/{provider}", Auth(s.cfg.JWTSecret, integH.Update))
+	mux.HandleFunc("GET /api/v1/integrations/telegram/start", Auth(s.cfg.JWTSecret, integH.TelegramStart))
+	mux.HandleFunc("POST /api/v1/integrations/telegram/complete", Auth(s.cfg.JWTSecret, integH.TelegramComplete))
 
 	// Inbox (protected)
 	inboxH := InboxHandler{store: s.store, ai: s.ai}

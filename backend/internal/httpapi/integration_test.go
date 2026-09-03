@@ -69,12 +69,14 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, "integration db unavailable:", err)
 		os.Exit(1)
 	}
-	if _, err := st.Exec(ctx, "TRUNCATE tasks, notes, users RESTART IDENTITY CASCADE"); err != nil {
+	if _, err := st.Exec(ctx, "TRUNCATE tasks, notes, users, telegram_link_tokens RESTART IDENTITY CASCADE"); err != nil {
 		fmt.Fprintln(os.Stderr, "reset db:", err)
 		os.Exit(1)
 	}
 	cfg := config.Load()
 	cfg.JWTSecret = "test-secret"
+	cfg.TelegramBotUsername = "ai_assist_test_bot"
+	cfg.LinkTokenTTL = 10 * time.Minute
 
 	ts = httptest.NewServer(httpapi.NewServer(st, cfg, mockAI{}).Routes())
 	base = ts.URL + "/api/v1"
