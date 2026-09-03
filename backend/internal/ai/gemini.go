@@ -29,56 +29,7 @@ func NewGemini(apiKey, model string) *Gemini {
 	}
 }
 
-const organizePrompt = `You are a personal assistant. Convert the user's message into
-structured JSON. Only use information present in the message — never invent dates,
-times, or details. Output this JSON shape:
-{
-  "intent": "create_task" | "create_reminder" | "create_note" | "create_event" | "answer" | "other",
-  "confidence": <0..1>,
-  "title": "<short title>",
-  "type": "task" | "reminder" | "note" | "event",
-  "dueDate": "<ISO date if explicit>",
-  "dueTime": "<HH:MM 24h if explicit>",
-  "priority": "low" | "medium" | "high" | "urgent"
-}
-If a required detail (like a date/time for a reminder) is missing or ambiguous,
-set confidence below 0.8 so the user can confirm.
-Message: `
-
-const summarizePrompt = `Summarize the following content. Return ONLY JSON:
-{
-  "summary": "<1-3 sentence summary>",
-  "keyPoints": ["<bullet point>", "..."],
-  "actionItems": ["<action derived strictly from content>", "..."]
-}
-Only include action items actually implied by the content; never fabricate.
-Content: `
-
-const extractPrompt = `Extract structured entities from the content. Return ONLY JSON:
-{
-  "actionItems": ["<action>", "..."],
-  "people": ["<person name>", "..."],
-  "dates": ["<date reference as written>", "..."]
-}
-Only include entities explicitly present. Never invent.
-Content: `
-
-const chatPrompt = `You are the user's personal assistant. Answer the user's question using ONLY
-the provided user context. This context lists real tasks, notes, reminders, and
-data belonging to the user.
-
-CRITICAL RULES:
-- Never claim that a task, note, reminder, or fact exists unless it is present in the provided context.
-- If info is not in context, say you don't have that information. Do NOT fabricate.
-- Keep answers concise and useful.
-
-User context:
-{PREFIX context}
-Conversation history (most recent last):
-{HISTORY}
-User question: {MESSAGE}
-
-Return ONLY JSON: {"reply": "<your answer>"}`
+// (prompts shared with other providers — see client.go)
 
 type geminiReq struct {
 	Contents         []geminiContent `json:"contents"`
@@ -204,15 +155,4 @@ func (g *Gemini) Chat(ctx context.Context, req ChatRequest) (*ChatReply, error) 
 		return nil, fmt.Errorf("invalid chat output: %w", err)
 	}
 	return &out, nil
-}
-
-func historyString(h []ChatMessage) string {
-	if len(h) == 0 {
-		return "(none)"
-	}
-	var sb strings.Builder
-	for _, m := range h {
-		sb.WriteString(m.Role + ": " + m.Text + "\n")
-	}
-	return sb.String()
 }

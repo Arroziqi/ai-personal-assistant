@@ -40,11 +40,45 @@ func main() {
 	}
 	defer st.Close()
 
-	if cfg.GeminiKey == "" {
-		log.Println("warning: GEMINI_API_KEY not set — AI endpoints will be unavailable")
-	}
+	// Build AI client chain based on config
+	var aiClient ai.Client
 
-	aiClient := ai.NewGemini(cfg.GeminiKey, cfg.GeminiModel)
+	hasOpenAI := cfg.AIKey != ""
+	hasGemini := cfg.GeminiKey != ""
+
+	switch cfg.AIProvider {
+	case "9router":
+		if !hasOpenAI {
+			log.Fatal("AI_PROVIDER=9router but AI_API_KEY not set")
+		}
+		aiClient = ai.NewOpenAICompat(cfg.AIBaseURL, cfg.AIKey, cfg.AIModel)
+		log.Println("AI provider: 9router (primary only)")
+	case "gemini":
+		if !hasGemini {
+			log.Fatal("AI_PROVIDER=gemini but GEMINI_API_KEY not set")
+		}
+		aiClient = ai.NewGemini(cfg.GeminiKey, cfg.GeminiModel)
+		log.Println("AI provider: Gemini (primary only)")
+	default: // "auto"
+		switch {
+		case hasOpenAI && hasGemini:
+			aiClient = ai.NewFallback(
+				ai.NewOpenAICompat(cfg.AIBaseURL, cfg.AIKey, cfg.AIModel),
+				ai.NewGemini(cfg.GeminiKey, cfg.GeminiModel),
+			)
+			log.Println("AI provider: auto (9router primary → Gemini fallback)")
+		case hasOpenAI:
+			aiClient = ai.NewOpenAICompat(cfg.AIBaseURL, cfg.AIKey, cfg.AIModel)
+			log.Println("AI provider: 9router (Gemini not configured)")
+		case hasGemini:
+			aiClient = ai.NewGemini(cfg.GeminiKey, cfg.GeminiModel)
+			log.Println("AI provider: Gemini (9router not configured)")
+		default:
+			// no keys configured — disabled client that errors on use (503)
+			aiClient = ai.NewGemini("", "gemini-3.6-flash")
+			log.Println("warning: no AI API keys configured — AI endpoints will be unavailable")
+		}
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
