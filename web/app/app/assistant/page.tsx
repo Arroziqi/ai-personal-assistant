@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, getToken } from "@/lib/api";
 import { SendIcon, SparklesIcon } from "@/components/icons";
+import { DemoTag } from "@/components/Demo";
 import { Spinner } from "@/components/ui";
 
 type ChatMsg = { role: "user" | "assistant"; text: string };
 
 const SUGGESTIONS = [
   "What should I focus on today?",
-  "Remind me tomorrow to water the plants",
-  "Draft a task: buy groceries this weekend",
+  "Which reminders are coming up?",
+  "What do I have about Budi?",
 ];
 
 export default function AssistantPage() {
@@ -47,11 +48,7 @@ export default function AssistantPage() {
       setMessages((prev) => [...prev, { role: "assistant", text: res.reply }]);
     } catch (err) {
       setError(
-        err instanceof Error && err.message.includes("503")
-          ? "AI unavailable — Gemini key belum di-set?"
-          : err instanceof Error
-            ? err.message
-            : "Could not reach assistant",
+        err instanceof Error ? err.message : "Could not reach assistant",
       );
     } finally {
       setLoading(false);
@@ -62,7 +59,7 @@ export default function AssistantPage() {
     <div className="flex h-full flex-col">
       <header className="border-b border-line px-4 py-3">
         <h1 className="text-xl font-semibold tracking-tight">Assistant</h1>
-        <p className="text-xs text-muted">Context-aware · tahu data kamu · tidak mengarang.</p>
+        <p className="text-xs text-muted">Answers from your tasks, notes and reminders. It cannot change them.</p>
       </header>
 
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -93,6 +90,7 @@ export default function AssistantPage() {
                   : "animate-pop rounded-2xl rounded-bl-sm border border-line bg-surface"
               }`}
             >
+              {m.role === "assistant" && <DemoTag />}
               {m.text}
             </div>
           </div>

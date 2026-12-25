@@ -1,4 +1,6 @@
-// API client — REST ke backend (localhost:8080). AI key TIDAK pernah di client (ADR-003).
+// API client for the Go backend. The AI key never reaches the client (ADR-003).
+import { createDemoDb, demoRequest, type DemoDb } from "./demo";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api/v1";
 
 export type User = { id: string; name: string; email: string };
@@ -99,15 +101,38 @@ export type Integration = {
 };
 
 const TOKEN_KEY = "ai_assistant_token";
+// Per tab, so trying the demo never touches a real session in another tab.
+const DEMO_KEY = "ai_assistant_demo";
+
+export function isDemo(): boolean {
+  return typeof window !== "undefined" && window.sessionStorage.getItem(DEMO_KEY) !== null;
+}
+export function startDemo() {
+  window.sessionStorage.setItem(DEMO_KEY, JSON.stringify(createDemoDb(new Date())));
+}
+export function exitDemo() {
+  window.sessionStorage.removeItem(DEMO_KEY);
+}
+
+function callDemo<T>(path: string, init: RequestInit): T {
+  const db = JSON.parse(window.sessionStorage.getItem(DEMO_KEY)!) as DemoDb;
+  const body = init.body ? JSON.parse(init.body as string) : {};
+  const res = demoRequest(db, init.method ?? "GET", path, body, new Date());
+  window.sessionStorage.setItem(DEMO_KEY, JSON.stringify(db));
+  return res as T;
+}
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
+  if (isDemo()) return "demo";
   return window.localStorage.getItem(TOKEN_KEY);
 }
 export function setToken(t: string) {
+  exitDemo();
   window.localStorage.setItem(TOKEN_KEY, t);
 }
 export function clearToken() {
+  if (isDemo()) return exitDemo();
   window.localStorage.removeItem(TOKEN_KEY);
 }
 
@@ -120,6 +145,8 @@ class ApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (isDemo()) return callDemo<T>(path, init);
+
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init.headers as Record<string, string>),
@@ -178,7 +205,7 @@ export const api = {
     request<Task>(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) }),
   deleteTask: (id: string) => request<void>(`/tasks/${id}`, { method: "DELETE" }),
   listInbox: () => request<InboxItem[]>("/inbox"),
-  createInbox: (content: string, source = "ios") =>
+  createInbox: (content: string, source = "web") =>
     request<InboxItem>("/inbox", { method: "POST", body: JSON.stringify({ content, source, contentType: "text" }) }),
   processInbox: (id: string) => request<InboxItem>(`/inbox/${id}/process`, { method: "POST" }),
   deleteInbox: (id: string) => request<void>(`/inbox/${id}`, { method: "DELETE" }),
@@ -205,6 +232,7 @@ export const api = {
   listConversations: () => request<Conversation[]>("/conversations"),
   search: (q: string) => request<SearchResult>(`/search?q=${encodeURIComponent(q)}`),
   listIntegrations: () => request<Integration[]>("/integrations"),
+  startTelegramLink: () => request<{ deepLink: string; bot: string }>("/integrations/telegram/start"),
   setIntegration: (provider: string, status: string, externalAccountId?: string) =>
     request<Integration>(`/integrations/${provider}`, {
       method: "PATCH",

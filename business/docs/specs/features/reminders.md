@@ -43,3 +43,9 @@ User membuat reminder via natural language; reminder memicu notifikasi; notif me
 ## Acceptance Criteria
 - Semua E2E-REMINDER-* dan E2E-NOTIFICATION-* lulus.
 - Notification deterministic di test env.
+
+## Delivery to Telegram (ADR-007)
+- A due reminder is sent once to the Telegram account the user linked with `/start`.
+- Reminders that became due while the server was down are sent after it starts, up to 24 hours late.
+- A send with an unknown outcome is not repeated.
+- Tests: `backend/internal/reminder/dispatcher_test.go`.
