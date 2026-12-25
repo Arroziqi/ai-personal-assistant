@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/auth"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/config"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/auth"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/config"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
 )
 
 type AuthHandler struct {
@@ -29,7 +29,7 @@ type loginReq struct {
 }
 
 type tokenResp struct {
-	AccessToken string `json:"accessToken"`
+	AccessToken string  `json:"accessToken"`
 	User        userDTO `json:"user"`
 }
 

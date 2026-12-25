@@ -23,6 +23,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const [link, setLink] = useState("");
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   useEffect(() => {
@@ -56,15 +57,17 @@ export default function SettingsPage() {
   async function toggleIntegration(it: Integration) {
     setError("");
     setDone("");
-    const connect = it.status !== "connected";
+    setLink("");
     try {
-      const updated = await api.setIntegration(
-        it.provider,
-        connect ? "connected" : "disconnected",
-        connect ? "tg-demo" : undefined,
-      );
+      if (it.status !== "connected") {
+        // The bot confirms the link when the user presses Start in Telegram.
+        const { deepLink } = await api.startTelegramLink();
+        setLink(deepLink);
+        return;
+      }
+      const updated = await api.setIntegration(it.provider, "disconnected");
       setIntegrations((prev) => prev.map((x) => (x.provider === updated.provider ? updated : x)));
-      setDone(`Telegram ${connect ? "connected" : "disconnected"}`);
+      setDone("Telegram disconnected");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update integration");
     }
@@ -76,6 +79,15 @@ export default function SettingsPage() {
 
       <ErrorBanner message={error} />
       {done && <p className="rounded-xl bg-success/10 px-3 py-2 text-sm text-success">{done}</p>}
+
+      {link && (
+        <p className="rounded-xl bg-primary/10 px-3 py-2 text-sm">
+          <a href={link} target="_blank" rel="noreferrer" className="font-medium text-primary underline">
+            Open the bot in Telegram
+          </a>{" "}
+          and press Start within 10 minutes, then reload this page.
+        </p>
+      )}
 
       <section>
         <h2 className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-muted">Appearance</h2>
@@ -141,7 +153,7 @@ export default function SettingsPage() {
             <span className="font-medium">AI stays in the backend</span>
           </div>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">
-            Data kamu disimpan aman. AI requests lewat backend, API key tak pernah di client.
+            AI requests go through the backend. The API key never reaches your browser.
           </p>
         </div>
       </section>

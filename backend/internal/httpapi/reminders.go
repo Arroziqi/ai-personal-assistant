@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
 )
 
 type ReminderHandler struct {

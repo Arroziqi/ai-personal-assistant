@@ -3,9 +3,9 @@ name: Web CI
 on:
   push:
     branches: [main]
-    paths: ['web/**']
+    paths: ['web/**', '.github/workflows/**']
   pull_request:
-    paths: ['web/**']
+    paths: ['web/**', '.github/workflows/**']
 
 jobs:
   web:
@@ -24,6 +24,8 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Test
+        run: npm test
       - name: Build
         env:
           NEXT_TELEMETRY_DISABLED: '1'

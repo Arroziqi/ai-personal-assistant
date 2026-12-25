@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
 )
 
 // SearchResult hasil pencarian lintas entity (SRS 7.12).

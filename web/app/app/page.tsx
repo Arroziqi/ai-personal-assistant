@@ -14,6 +14,7 @@ import {
 } from "@/components/icons";
 import { ConfirmSheet, DateField, Empty, ErrorBanner, Sheet, TimeField } from "@/components/ui";
 import { api, getToken, type Reminder, type Task } from "@/lib/api";
+import { localDate } from "@/lib/demo";
 
 const PRIORITIES = ["low", "medium", "high", "urgent"] as const;
 
@@ -326,13 +327,13 @@ export default function HomePage() {
 
   // group reminders: hari ini vs nanti (dari daftar upcoming)
   const todayReminders = useMemo(
-    () => reminders.filter((r) => r.remindAt.slice(0, 10) === todayStr()).sort((a, b) => (a.remindAt < b.remindAt ? -1 : 1)),
+    () => reminders.filter((r) => localDate(new Date(r.remindAt)) === todayStr()).sort((a, b) => (a.remindAt < b.remindAt ? -1 : 1)),
     [reminders],
   );
   const laterReminders = useMemo(
     () =>
       reminders
-        .filter((r) => r.remindAt.slice(0, 10) > todayStr())
+        .filter((r) => localDate(new Date(r.remindAt)) > todayStr())
         .sort((a, b) => (a.remindAt < b.remindAt ? -1 : 1)),
     [reminders],
   );
@@ -534,7 +535,7 @@ export default function HomePage() {
             {todayTasks.length > 0 && (
               <ul className="space-y-2">
                 {todayTasks.map((t) => (
-                  <TaskRow key={t.id} t={t} onOpen={openDetail} onToggle={toggleDone} />
+                  <TaskRow key={t.id} t={t} onOpen={openDetail} onToggle={toggleDone} dateLabel="Today" />
                 ))}
               </ul>
             )}

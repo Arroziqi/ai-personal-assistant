@@ -1,4 +1,4 @@
-module github.com/tpcahmad5054/ai-assistent/backend
+module github.com/Arroziqi/ai-personal-assistant/backend
 
 go 1.26.4
 

@@ -2,15 +2,17 @@ package httpapi
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/telegram"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/ai"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/telegram"
 )
 
 // TelegramHandler memproses webhook reminder dari Telegram (SRS 7.17, 7.20).
@@ -18,13 +20,32 @@ type TelegramHandler struct {
 	store  *store.Postgres
 	ai     ai.Client
 	sender telegram.Sender
+	loc    *time.Location
+	secret string
+	// requireSecret is set when a real bot is configured. The webhook then
+	// rejects every call if the secret is missing, instead of trusting anyone.
+	requireSecret bool
+}
+
+// secretHeader is sent by Telegram when setWebhook was given a secret_token.
+const secretHeader = "X-Telegram-Bot-Api-Secret-Token"
+
+func (h *TelegramHandler) authentic(r *http.Request) bool {
+	if h.secret == "" {
+		return !h.requireSecret
+	}
+	return subtle.ConstantTimeCompare([]byte(r.Header.Get(secretHeader)), []byte(h.secret)) == 1
 }
 
 type tgUpdate struct {
 	Message struct {
-		Chat  struct{ ID int64 `json:"id"` } `json:"chat"`
-		From  struct{ ID int64 `json:"id"` } `json:"from"`
-		Text  string                        `json:"text"`
+		Chat struct {
+			ID int64 `json:"id"`
+		} `json:"chat"`
+		From struct {
+			ID int64 `json:"id"`
+		} `json:"from"`
+		Text string `json:"text"`
 	} `json:"message"`
 }
 
@@ -35,9 +56,15 @@ type tgUpdate struct {
 // @Description  3. Pesan dari sender tak terhubung → ack 200, no-op (E2E-TELEGRAM-007)
 // @Tags         integrations
 // @Accept       json
+// @Param        X-Telegram-Bot-Api-Secret-Token header string false "secret_token given to setWebhook"
 // @Success      200
+// @Failure      401 {object} httpError "missing or wrong secret token"
 // @Router       /webhooks/telegram [post]
 func (h *TelegramHandler) Webhook(w http.ResponseWriter, r *http.Request) {
+	if !h.authentic(r) {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "invalid webhook secret")
+		return
+	}
 	var upd tgUpdate
 	if err := json.NewDecoder(r.Body).Decode(&upd); err != nil {
 		// webhook tak bisa di-parse -> ack 200 tanpa aksi
@@ -75,7 +102,7 @@ func (h *TelegramHandler) Webhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reply := h.applyIntent(r.Context(), uid, out)
+	reply := h.applyIntent(r.Context(), uid, msg.Text, out)
 	_ = h.sender.SendMessage(r.Context(), chatID, reply)
 	w.WriteHeader(http.StatusOK)
 }
@@ -109,45 +136,66 @@ func (h *TelegramHandler) handleStart(ctx context.Context, fromID string, chatID
 			"This Telegram account is already linked to another user.")
 		return
 	}
-	if _, err := h.store.BindTelegramAccount(ctx, uid, fromID); err != nil {
+	if _, err := h.store.LinkTelegramFromBot(ctx, uid, fromID); err != nil {
 		_ = h.sender.SendMessage(ctx, chatID, "Failed to link account. Try again later.")
 		return
 	}
 	_ = h.sender.SendMessage(ctx, chatID, "Linked! Send me any message and I'll organize it for you.")
 }
 
-// applyIntent membuat task/reminder atau menaruh ke inbox sesuai hasil AI,
-// lalu mengembalikan kalimat balasan.
-func (h *TelegramHandler) applyIntent(ctx context.Context, uid string, out *ai.Organized) string {
-	title := out.Title
-	if title == "" {
-		title = "captured item"
+// applyIntent turns the AI result into a task, a reminder or an answer. Anything
+// uncertain goes to the inbox with the user's original words, never a guess
+// (Constitution 15).
+func (h *TelegramHandler) applyIntent(ctx context.Context, uid, text string, out *ai.Organized) string {
+	if out.Intent == "answer" {
+		return h.answer(ctx, uid, text)
+	}
+	if out.RequiresConfirmation() || out.Title == "" {
+		return h.saveToInbox(ctx, uid, text)
 	}
 
-	isReminder := out.Intent == "create_reminder" || out.Type == "reminder"
-
-	if isReminder {
-		if out.DueDate != "" {
-			rm := &domain.Reminder{ID: newID(), UserID: uid, Title: title, RemindAt: buildRemindAt(out.DueDate, out.DueTime), CreatedAt: now(), UpdatedAt: now()}
-			if h.store.CreateReminder(ctx, rm) == nil {
-				return fmt.Sprintf("Done. I'll remind you: %s at %s.", title, buildRemindAt(out.DueDate, out.DueTime))
-			}
+	switch {
+	case out.Intent == "create_reminder" || out.Type == "reminder":
+		at, err := remindAt(out.DueDate, out.DueTime, h.loc)
+		if err != nil || !at.After(time.Now()) {
+			return h.saveToInbox(ctx, uid, text)
 		}
-		return h.saveToInbox(ctx, uid, title, "Saya belum yakin detilnya, jadi saya simpan ke Inbox.")
-	}
+		rm := &domain.Reminder{ID: newID(), UserID: uid, Title: out.Title, RemindAt: at.UTC().Format(time.RFC3339), CreatedAt: now(), UpdatedAt: now()}
+		if err := h.store.CreateReminder(ctx, rm); err != nil {
+			return h.saveToInbox(ctx, uid, text)
+		}
+		return fmt.Sprintf("Done. I'll remind you: %s on %s.", out.Title, at.Format("Mon 2 Jan 2006 at 15:04"))
 
-	// task tanpa tanggal tetap dibuat (E2E-TELEGRAM-005 / E2E-ASSISTANT-005)
-	t := &domain.Task{ID: newID(), UserID: uid, Title: title, Status: domain.TaskStatusTodo, Priority: out.Priority, DueDate: strPtrOrNil(out.DueDate), DueTime: strPtrOrNil(out.DueTime), CreatedAt: now(), UpdatedAt: now()}
-	if h.store.CreateTask(ctx, t) == nil {
-		return fmt.Sprintf("Done. Task created: %s", title)
+	case out.Intent == "create_task" || out.Type == "task":
+		// A task without a date is still a valid task (E2E-TELEGRAM-005).
+		t := &domain.Task{ID: newID(), UserID: uid, Title: out.Title, Status: domain.TaskStatusTodo, Priority: validPriority(out.Priority), DueDate: strPtrOrNil(out.DueDate), DueTime: strPtrOrNil(out.DueTime), CreatedAt: now(), UpdatedAt: now()}
+		if err := h.store.CreateTask(ctx, t); err != nil {
+			return h.saveToInbox(ctx, uid, text)
+		}
+		return fmt.Sprintf("Done. Task created: %s", out.Title)
 	}
-	return h.saveToInbox(ctx, uid, title, "Task tak bisa dibuat, jadi saya simpan ke Inbox.")
+	return h.saveToInbox(ctx, uid, text)
 }
 
-func (h *TelegramHandler) saveToInbox(ctx context.Context, uid, title, msg string) string {
-	it := &domain.InboxItem{ID: newID(), UserID: uid, Source: "telegram", Content: title, ContentType: "text", ProcessingStatus: domain.InboxUnprocessed, CreatedAt: now()}
-	_ = h.store.CreateInboxItem(ctx, it)
-	return msg
+// answer replies from the user's own data and changes nothing (E2E-TELEGRAM-004, -006).
+func (h *TelegramHandler) answer(ctx context.Context, uid, question string) string {
+	userCtx, err := buildUserContext(ctx, h.store, uid, time.Now().In(h.loc))
+	if err != nil {
+		return "Sorry, I couldn't read your data right now."
+	}
+	reply, err := h.ai.Chat(ctx, ai.ChatRequest{Message: question, Context: userCtx})
+	if err != nil {
+		return "Sorry, I couldn't process that."
+	}
+	return reply.Reply
+}
+
+func (h *TelegramHandler) saveToInbox(ctx context.Context, uid, text string) string {
+	it := &domain.InboxItem{ID: newID(), UserID: uid, Source: "telegram", Content: text, ContentType: "text", ProcessingStatus: domain.InboxUnprocessed, CreatedAt: now()}
+	if err := h.store.CreateInboxItem(ctx, it); err != nil {
+		return "Sorry, I couldn't save that. Please send it again."
+	}
+	return "I'm not sure about the details, so I saved this to your Inbox."
 }
 
 func strPtrOrNil(s string) *string {
@@ -157,12 +205,18 @@ func strPtrOrNil(s string) *string {
 	return &s
 }
 
-// buildRemindAt menggabungkan date + time jadi RFC3339 (default 12:00 bila tanpa time).
-func buildRemindAt(date, timeStr string) string {
-	if timeStr == "" {
-		return date + "T12:00:00Z"
+func validPriority(p string) string {
+	switch p {
+	case domain.TaskPriorityLow, domain.TaskPriorityHigh, domain.TaskPriorityUrgent:
+		return p
 	}
-	return date + "T" + timeStr + ":00Z"
+	return domain.TaskPriorityMedium
 }
 
-func strPtr(s string) *string { return &s }
+// remindAt reads the date and time in the user's timezone (12:00 when no time is given).
+func remindAt(date, clock string, loc *time.Location) (time.Time, error) {
+	if clock == "" {
+		clock = "12:00"
+	}
+	return time.ParseInLocation("2006-01-02 15:04", date+" "+clock, loc)
+}

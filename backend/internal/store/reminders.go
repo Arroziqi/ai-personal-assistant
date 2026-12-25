@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
 	"github.com/jackc/pgx/v5"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
 )
 
 var ErrReminderNotFound = errors.New("reminder not found")
@@ -99,8 +99,13 @@ func (p *Postgres) UpdateReminder(ctx context.Context, userID, id string, title 
 		existing.RemindAt = t.UTC().Format(time.RFC3339)
 	}
 	if _, err := p.pool.Exec(ctx,
-		`UPDATE reminders SET title=$1, remind_at=$2, updated_at=now() WHERE user_id=$3 AND id=$4`,
-		existing.Title, existing.RemindAt, userID, id); err != nil {
+		`UPDATE reminders SET title=$1, remind_at=$2::timestamptz, updated_at=now(),
+			-- a new time is a new delivery; editing only the title must not send twice
+			delivery_status   = CASE WHEN $5 AND date_trunc('second', remind_at) <> $2::timestamptz THEN 'pending' ELSE delivery_status END,
+			delivery_attempts = CASE WHEN $5 AND date_trunc('second', remind_at) <> $2::timestamptz THEN 0 ELSE delivery_attempts END,
+			next_attempt_at   = CASE WHEN $5 AND date_trunc('second', remind_at) <> $2::timestamptz THEN NULL ELSE next_attempt_at END
+		 WHERE user_id=$3 AND id=$4`,
+		existing.Title, existing.RemindAt, userID, id, remindAt != nil); err != nil {
 		return nil, err
 	}
 	return existing, nil

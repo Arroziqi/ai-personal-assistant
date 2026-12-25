@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, getToken, type Extracted, type Note, type Summary } from "@/lib/api";
 import { ArrowLeftIcon, PlusIcon, SparklesIcon, TrashIcon } from "@/components/icons";
+import { DemoTag } from "@/components/Demo";
 import { Empty, ErrorBanner } from "@/components/ui";
 import TipTapEditor from "@/components/NoteEditor";
 
 function stripHtml(html: string): string {
   if (!html) return "";
-  const doc = new DOMParser().parseFromString(html, "text/html");
+  // textContent joins blocks without a separator, which would glue sentences together.
+  const doc = new DOMParser().parseFromString(html.replace(/<\/(p|h[1-6]|li|blockquote|pre)>|<br\s*\/?>/gi, "$&\n"), "text/html");
   return (doc.body.textContent || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
@@ -170,7 +172,7 @@ export default function NotesPage() {
         await load();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI unavailable (Gemini key belum di-set?)");
+      setError(err instanceof Error ? err.message : "AI unavailable");
     } finally {
       setAiLoading(false);
     }
@@ -206,7 +208,7 @@ export default function NotesPage() {
           </button>
           <div className="ml-auto flex items-center gap-3">
             {savedAt && <span className="text-xs text-muted">Saved {savedAt}</span>}
-            {error && <span className="text-xs text-danger">Saved failed</span>}
+            {error && <span className="text-xs text-danger">Save failed</span>}
             <button
               onClick={removeNote}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-danger hover:bg-danger/10"
@@ -259,6 +261,7 @@ export default function NotesPage() {
 
         {summary && (
           <div className="mx-4 mb-4 rounded-2xl border border-line bg-muted/5 p-3 text-sm">
+            <DemoTag />
             <p className="font-semibold">Summary</p>
             <p className="mt-1 text-muted">{summary.summary}</p>
             {summary.actionItems.length > 0 && (
@@ -269,6 +272,7 @@ export default function NotesPage() {
 
         {extracted && (
           <div className="mx-4 mb-4 rounded-2xl border border-line bg-muted/5 p-3 text-sm">
+            <DemoTag />
             <p className="font-semibold">Extracted</p>
             {extracted.people.length > 0 && <p className="mt-1 text-muted">People: {extracted.people.join(", ")}</p>}
             {extracted.dates.length > 0 && <p className="text-muted">Dates: {extracted.dates.join(", ")}</p>}

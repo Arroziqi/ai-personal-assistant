@@ -7,10 +7,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/ai"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
 )
 
 type chatReq struct {
@@ -69,7 +70,7 @@ func (h *AIHandler) Chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userCtx, err := h.buildUserContext(r.Context(), uid)
+	userCtx, err := buildUserContext(r.Context(), h.store, uid, time.Now().In(h.loc))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal", "could not build context")
 		return
@@ -97,10 +98,11 @@ func (h *AIHandler) Chat(w http.ResponseWriter, r *http.Request) {
 
 // buildUserContext menyusun ringkasan data nyata user utk konteks AI (SRS 7.11).
 // AI TIDAK boleh mencipta di luar ini (prompt + uji E2E-ASSISTANT-007).
-func (h *AIHandler) buildUserContext(ctx context.Context, uid string) (string, error) {
+func buildUserContext(ctx context.Context, st *store.Postgres, uid string, now time.Time) (string, error) {
 	var sb strings.Builder
+	fmt.Fprintf(&sb, "CURRENT TIME: %s (%s)\n", now.Format("Monday 2006-01-02 15:04"), now.Location())
 	fmt.Fprintln(&sb, "TASKS:")
-	tasks, err := h.store.ListTasks(ctx, store.TaskFilter{UserID: uid})
+	tasks, err := st.ListTasks(ctx, store.TaskFilter{UserID: uid})
 	if err != nil {
 		return "", err
 	}
@@ -112,7 +114,7 @@ func (h *AIHandler) buildUserContext(ctx context.Context, uid string) (string, e
 	}
 
 	fmt.Fprintln(&sb, "NOTES:")
-	notes, err := h.store.ListNotes(ctx, uid)
+	notes, err := st.ListNotes(ctx, uid)
 	if err != nil {
 		return "", err
 	}
@@ -124,7 +126,7 @@ func (h *AIHandler) buildUserContext(ctx context.Context, uid string) (string, e
 	}
 
 	fmt.Fprintln(&sb, "REMINDERS:")
-	rem, err := h.store.ListReminders(ctx, uid)
+	rem, err := st.ListReminders(ctx, uid)
 	if err != nil {
 		return "", err
 	}
@@ -132,7 +134,7 @@ func (h *AIHandler) buildUserContext(ctx context.Context, uid string) (string, e
 		fmt.Fprintln(&sb, "(none)")
 	}
 	for _, rd := range rem {
-		fmt.Fprintf(&sb, "- %s at %s\n", rd.Title, rd.RemindAt)
+		fmt.Fprintf(&sb, "- %s at %s\n", rd.Title, localTime(rd.RemindAt, now.Location()))
 	}
 	return sb.String(), nil
 }
@@ -154,6 +156,15 @@ func (h *AIHandler) ListConversations(w http.ResponseWriter, r *http.Request) {
 		cs = []domain.Conversation{}
 	}
 	writeJSON(w, http.StatusOK, cs)
+}
+
+// localTime prints a stored UTC timestamp in the assistant's timezone.
+func localTime(rfc3339 string, loc *time.Location) string {
+	t, err := time.Parse(time.RFC3339, rfc3339)
+	if err != nil {
+		return rfc3339
+	}
+	return t.In(loc).Format("2006-01-02 15:04")
 }
 
 func toChatHistory(ms []domain.Message) []ai.ChatMessage {

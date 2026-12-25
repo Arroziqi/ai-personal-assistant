@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/telegram"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/telegram"
 )
 
 type IntegrationHandler struct {
@@ -129,8 +129,8 @@ func (h *IntegrationHandler) TelegramStart(w http.ResponseWriter, r *http.Reques
 }
 
 type telegramLinkCompleteReq struct {
-	Token     string `json:"token"`
-	FromID    string `json:"fromId"`
+	Token  string `json:"token"`
+	FromID string `json:"fromId"`
 }
 
 // @Summary      Complete Telegram link (internal-ish)

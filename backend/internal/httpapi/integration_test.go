@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/config"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/httpapi"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/ai"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/config"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/httpapi"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
 )
 
 // mockAI implements ai.Client — deterministic scripted responses (black-box AI mock).
@@ -28,7 +28,10 @@ func (mockAI) Organize(_ context.Context, text string) (*ai.Organized, error) {
 	if strings.Contains(strings.ToLower(text), "create a task") {
 		return &ai.Organized{Intent: "create_task", Confidence: 0.95, Title: "Update portfolio", Type: "task", Priority: "medium"}, nil
 	}
-	return &ai.Organized{Intent: "create_reminder", Confidence: 0.95, Title: "Call Budi", DueDate: "2026-09-02", DueTime: "10:00", Type: "reminder"}, nil
+	// "tomorrow" must follow the real clock: /reminders/upcoming compares with time.Now(),
+	// so a fixed date here made this suite fail once that date had passed.
+	tomorrow := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	return &ai.Organized{Intent: "create_reminder", Confidence: 0.95, Title: "Call Budi", DueDate: tomorrow, DueTime: "10:00", Type: "reminder"}, nil
 }
 
 func (mockAI) Summarize(_ context.Context, _ string) (*ai.Summary, error) {
@@ -252,7 +255,9 @@ func TestSecurityIsolation(t *testing.T) {
 		t.Fatal(errA, errB)
 	}
 	status, body := do("POST", "/tasks", ua.AccessToken, map[string]string{"title": "secret of A"})
-	var task struct{ ID string `json:"id"` }
+	var task struct {
+		ID string `json:"id"`
+	}
 	if err := json.Unmarshal(body, &task); err != nil || task.ID == "" {
 		t.Fatalf("create task A failed: %s", body)
 	}
@@ -273,7 +278,9 @@ func TestTaskCRUD(t *testing.T) {
 	if status != http.StatusCreated {
 		t.Fatalf("E2E-TASK-001 create want 201, got %d: %s", status, body)
 	}
-	var task struct{ ID string `json:"id"` }
+	var task struct {
+		ID string `json:"id"`
+	}
 	json.Unmarshal(body, &task)
 
 	// validation: no title → 422
@@ -433,7 +440,9 @@ func TestReminderCRUD(t *testing.T) {
 	if status != http.StatusCreated {
 		t.Fatalf("E2E-REMINDER-001 create want 201, got %d: %s", status, body)
 	}
-	var rem struct{ ID string `json:"id"` }
+	var rem struct {
+		ID string `json:"id"`
+	}
 	json.Unmarshal(body, &rem)
 
 	// E2E-REMINDER-002: muncul di upcoming
@@ -491,7 +500,9 @@ func TestNoteCRUD(t *testing.T) {
 	if status != http.StatusCreated {
 		t.Fatalf("E2E-NOTE-001 want 201, got %d: %s", status, body)
 	}
-	var note struct{ ID string `json:"id"` }
+	var note struct {
+		ID string `json:"id"`
+	}
 	json.Unmarshal(body, &note)
 
 	// validation: content wajib
@@ -565,7 +576,9 @@ func TestNoteAIFlow(t *testing.T) {
 	if status != http.StatusCreated {
 		t.Fatalf("E2E-FLOW-003 create task want 201, got %d", status)
 	}
-	var task struct{ ID string `json:"id"` }
+	var task struct {
+		ID string `json:"id"`
+	}
 	json.Unmarshal(body, &task)
 	status, _ = do("GET", "/tasks/"+task.ID, tok, nil)
 	if status != http.StatusOK {

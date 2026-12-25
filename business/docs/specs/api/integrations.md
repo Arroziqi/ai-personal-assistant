@@ -32,3 +32,8 @@ Sensitive credentials TIDAK disimpan di tabel normal (referensi token di storage
 ## Webhook (untuk incoming Telegram)
 POST `/webhooks/telegram` — diautentikasi (server-confirmed), unauthorized sender
 ditolak tanpa modifikasi data (E2E-TELEGRAM-007, SRS 26 audit webhook).
+
+### Webhook authentication
+Telegram sends the `secret_token` given to `setWebhook` in the `X-Telegram-Bot-Api-Secret-Token` header. It must equal
+`TELEGRAM_WEBHOOK_SECRET`, otherwise the response is 401 and nothing is processed. If a bot token is configured
+without a secret, every call is rejected.
