@@ -3,6 +3,8 @@
 [![Backend CI](https://github.com/Arroziqi/ai-personal-assistant/actions/workflows/backend.yml/badge.svg)](https://github.com/Arroziqi/ai-personal-assistant/actions/workflows/backend.yml)
 [![Web CI](https://github.com/Arroziqi/ai-personal-assistant/actions/workflows/web.yml/badge.svg)](https://github.com/Arroziqi/ai-personal-assistant/actions/workflows/web.yml)
 
+**[Live demo](https://arroziqi.github.io/ai-personal-assistant/)** · no account, runs in your browser with sample data and scripted AI answers
+
 Write "remind me tomorrow at 10 AM to call Budi" on the web or in Telegram, and it becomes a reminder that the
 Telegram bot sends you at 10:00.
 
@@ -10,11 +12,13 @@ Telegram bot sends you at 10:00.
 starts from the sentence and does the filing. When the sentence is unclear, it asks or keeps your words in an inbox.
 It does not guess a date.
 
-![Quick capture turning a sentence into a reminder, in demo mode](docs/images/capture.jpg)
+![Quick capture turning a sentence into a reminder, in demo mode](web/public/images/capture.jpg)
 
 ## Try it in one minute
 
-The demo needs no account, database or API key. You need Node 24.
+Open the **[live demo](https://arroziqi.github.io/ai-personal-assistant/demo/)**. It needs no account, database or API key.
+
+To run it on your machine you need Node 24:
 
 ```bash
 git clone https://github.com/Arroziqi/ai-personal-assistant.git
@@ -26,7 +30,7 @@ npm run dev
 Open <http://localhost:3000/demo>. The demo runs in your browser tab with sample data. Its AI answers come from
 [scripted rules](web/lib/demo.ts), not from a model, and each one is labelled that way.
 
-![The assistant answering from sample data, in demo mode](docs/images/assistant.jpg)
+![The assistant answering from sample data, in demo mode](web/public/images/assistant.jpg)
 
 ## From a sentence to a task
 
@@ -110,7 +114,8 @@ Link your account under Settings → Telegram → Connect.
 
 ### Host only the demo
 
-The demo works without the backend. On Vercel, import the repository and set the root directory to `web`;
+The demo works without the backend. The live demo is a static export on GitHub Pages: `npm run build:pages` in `web/`
+writes it to `web/out`, and [`pages.yml`](.github/workflows/pages.yml) deploys it from `main`. On Vercel, import the repository and set the root directory to `web`;
 [`web/vercel.json`](web/vercel.json) does the rest. Elsewhere, build `web/` with `NEXT_PUBLIC_DEMO_ONLY=true`. That
 hides the sign-in link and sends `/login` to the demo.
 

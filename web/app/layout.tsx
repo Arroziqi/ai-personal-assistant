@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const title = "AI Assistant: free text to tasks and reminders";
+const description =
+  "A personal assistant that turns free text from the web or Telegram into tasks and reminders. Try the demo without an account.";
+
 export const metadata: Metadata = {
-  title: "AI Assistant: free text to tasks and reminders",
-  description: "A personal assistant that turns free text from the web or Telegram into tasks and reminders. Try the demo without an account.",
+  title,
+  description,
+  openGraph: { title, description, type: "website" },
 };
 
 export default function RootLayout({

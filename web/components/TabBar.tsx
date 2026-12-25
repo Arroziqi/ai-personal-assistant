@@ -13,7 +13,8 @@ const tabs = [
 ];
 
 export function TabBar() {
-  const pathname = usePathname();
+  // The static export adds a trailing slash to every path.
+  const pathname = usePathname().replace(/(.)\/$/, "$1");
   const isAuth = pathname === "/login" || pathname === "/register";
   if (isAuth) return null;
   return (
