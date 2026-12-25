@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
 	"github.com/jackc/pgx/v5"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
 )
 
 var ErrEmailTaken = errors.New("email already taken")

@@ -18,13 +18,15 @@ import (
 type Gemini struct {
 	apiKey string
 	model  string
+	loc    *time.Location
 	http   *http.Client
 }
 
-func NewGemini(apiKey, model string) *Gemini {
+func NewGemini(apiKey, model string, loc *time.Location) *Gemini {
 	return &Gemini{
 		apiKey: apiKey,
 		model:  model,
+		loc:    loc,
 		http:   &http.Client{Timeout: 30 * time.Second},
 	}
 }
@@ -72,12 +74,14 @@ func (g *Gemini) generate(ctx context.Context, prompt string) ([]byte, error) {
 	}
 	payload, _ := json.Marshal(body)
 
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s", g.model, g.apiKey)
+	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", g.model)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	// Header, not ?key=: transport errors print the URL and would leak the key.
+	req.Header.Set("x-goog-api-key", g.apiKey)
 
 	resp, err := g.http.Do(req)
 	if err != nil {
@@ -107,7 +111,7 @@ func (g *Gemini) generate(ctx context.Context, prompt string) ([]byte, error) {
 }
 
 func (g *Gemini) Organize(ctx context.Context, text string) (*Organized, error) {
-	raw, err := g.generate(ctx, organizePrompt+text)
+	raw, err := g.generate(ctx, buildOrganizePrompt(text, time.Now().In(g.loc)))
 	if err != nil {
 		return nil, err
 	}

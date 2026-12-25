@@ -6,10 +6,10 @@ import (
 
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/config"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/telegram"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/ai"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/config"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/telegram"
 )
 
 // Server memegang dependensi bersama untuk handler.
@@ -37,9 +37,13 @@ func (s *Server) Routes() http.Handler {
 	// Health (public)
 	mux.HandleFunc("GET /api/v1/health", handleHealth)
 
-	// Telegram webhook (publik — otorisasi sender internal, E2E-TELEGRAM-007)
+	// Telegram webhook (secret header checked in the handler, then sender authorization, E2E-TELEGRAM-007)
 	if s.ai != nil {
-		tgH := TelegramHandler{store: s.store, ai: s.ai, sender: s.tg}
+		tgH := TelegramHandler{
+			store: s.store, ai: s.ai, sender: s.tg, loc: s.cfg.Location,
+			secret:        s.cfg.TelegramWebhookSecret,
+			requireSecret: s.cfg.TelegramToken != "",
+		}
 		mux.HandleFunc("POST /webhooks/telegram", tgH.Webhook)
 	}
 
@@ -60,7 +64,7 @@ func (s *Server) Routes() http.Handler {
 
 	// AI (protected)
 	if s.ai != nil {
-		aiH := AIHandler{ai: s.ai, store: s.store}
+		aiH := AIHandler{ai: s.ai, store: s.store, loc: s.cfg.Location}
 		mux.HandleFunc("POST /api/v1/ai/organize", Auth(s.cfg.JWTSecret, aiH.Organize))
 		mux.HandleFunc("POST /api/v1/ai/summarize", Auth(s.cfg.JWTSecret, aiH.Summarize))
 		mux.HandleFunc("POST /api/v1/ai/extract", Auth(s.cfg.JWTSecret, aiH.Extract))

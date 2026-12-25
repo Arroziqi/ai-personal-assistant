@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
 	"github.com/jackc/pgx/v5"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
 )
 
 var ErrNoteNotFound = errors.New("note not found")

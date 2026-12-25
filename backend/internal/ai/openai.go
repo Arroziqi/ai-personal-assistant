@@ -19,16 +19,18 @@ type OpenAICompat struct {
 	baseURL string
 	apiKey  string
 	model   string
+	loc     *time.Location
 	http    *http.Client
 }
 
-func NewOpenAICompat(baseURL, apiKey, model string) *OpenAICompat {
+func NewOpenAICompat(baseURL, apiKey, model string, loc *time.Location) *OpenAICompat {
 	// Ensure trailing slash
 	url := strings.TrimRight(baseURL, "/")
 	return &OpenAICompat{
 		baseURL: url,
 		apiKey:  apiKey,
 		model:   model,
+		loc:     loc,
 		http:    &http.Client{Timeout: 30 * time.Second},
 	}
 }
@@ -131,7 +133,7 @@ func extractJSON(s string) string {
 }
 
 func (o *OpenAICompat) Organize(ctx context.Context, text string) (*Organized, error) {
-	raw, err := o.call(ctx, organizePrompt+text)
+	raw, err := o.call(ctx, buildOrganizePrompt(text, time.Now().In(o.loc)))
 	if err != nil {
 		return nil, err
 	}

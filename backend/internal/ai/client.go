@@ -5,7 +5,9 @@ package ai
 
 import (
 	"context"
+	"fmt"
 	"strings"
+	"time"
 )
 
 // Client interface yang dipakai service layer.
@@ -72,19 +74,21 @@ func (o *Organized) RequiresConfirmation() bool {
 const (
 	organizePrompt = `You are a personal assistant. Convert the user's message into
 structured JSON. Only use information present in the message — never invent dates,
-times, or details. Output this JSON shape:
+times, or details. Resolve relative dates ("tomorrow", "on Friday") against the
+current time given below. Output this JSON shape:
 {
   "intent": "create_task" | "create_reminder" | "create_note" | "create_event" | "answer" | "other",
   "confidence": <0..1>,
   "title": "<short title>",
   "type": "task" | "reminder" | "note" | "event",
-  "dueDate": "<ISO date if explicit>",
-  "dueTime": "<HH:MM 24h if explicit>",
+  "dueDate": "<YYYY-MM-DD if stated or relative to now, otherwise omit>",
+  "dueTime": "<HH:MM 24h if explicit, otherwise omit>",
   "priority": "low" | "medium" | "high" | "urgent"
 }
 If a required detail (like a date/time for a reminder) is missing or ambiguous,
 set confidence below 0.8 so the user can confirm.
-Message: `
+Use intent "answer" when the user asks a question instead of adding something.
+`
 
 	summarizePrompt = `Summarize the following content. Return ONLY JSON:
 {
@@ -121,6 +125,13 @@ User question: {MESSAGE}
 
 Return ONLY JSON: {"reply": "<your answer>"}`
 )
+
+// buildOrganizePrompt gives the model the current time; without it, relative
+// dates such as "tomorrow" could only be guessed.
+func buildOrganizePrompt(text string, now time.Time) string {
+	return fmt.Sprintf("%sCurrent time: %s (%s)\nMessage: %s",
+		organizePrompt, now.Format("Monday 2006-01-02 15:04"), now.Location(), text)
+}
 
 // historyString renders chat history as plain text for prompt templating.
 func historyString(h []ChatMessage) string {

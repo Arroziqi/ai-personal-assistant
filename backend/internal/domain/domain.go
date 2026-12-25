@@ -1,6 +1,5 @@
 package domain
 
-
 // Task status & priority (SRS 7.14)
 const (
 	TaskStatusTodo       = "todo"
@@ -111,12 +110,12 @@ const (
 
 // Integration (SRS 18)
 type Integration struct {
-	ID                 string  `json:"id"`
-	UserID             string  `json:"userId"`
-	Provider           string  `json:"provider"`
-	ExternalAccountID  string  `json:"externalAccountId,omitempty"`
-	Status             string  `json:"status"`
-	AccessTokenRef     string  `json:"-"`
-	CreatedAt          string  `json:"createdAt"`
-	UpdatedAt          string  `json:"updatedAt"`
+	ID                string `json:"id"`
+	UserID            string `json:"userId"`
+	Provider          string `json:"provider"`
+	ExternalAccountID string `json:"externalAccountId,omitempty"`
+	Status            string `json:"status"`
+	AccessTokenRef    string `json:"-"`
+	CreatedAt         string `json:"createdAt"`
+	UpdatedAt         string `json:"updatedAt"`
 }

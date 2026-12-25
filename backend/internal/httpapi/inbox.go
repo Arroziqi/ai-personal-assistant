@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/ai"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
 )
 
 type InboxHandler struct {

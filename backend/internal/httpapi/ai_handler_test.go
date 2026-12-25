@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/ai"
 )
 
 type failAI struct{}

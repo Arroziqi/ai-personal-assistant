@@ -45,7 +45,10 @@ func (p *Postgres) Exec(ctx context.Context, sql string) (int64, error) {
 }
 
 func (p *Postgres) migrate(ctx context.Context) error {
+	// The lock keeps two instances starting together from racing on CREATE TABLE.
+	// Without arguments the whole string runs as one transaction.
 	const schema = `
+SELECT pg_advisory_xact_lock(727401);
 CREATE TABLE IF NOT EXISTS users (
     id            TEXT PRIMARY KEY,
     name          TEXT NOT NULL,
@@ -136,6 +139,12 @@ CREATE TABLE IF NOT EXISTS telegram_link_tokens (
 );
 CREATE INDEX IF NOT EXISTS idx_tg_link_user ON telegram_link_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_tg_link_expires ON telegram_link_tokens(expires_at);
+ALTER TABLE integrations ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS delivery_status TEXT NOT NULL DEFAULT 'pending';
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS delivery_attempts INT NOT NULL DEFAULT 0;
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ;
+ALTER TABLE reminders ADD COLUMN IF NOT EXISTS next_attempt_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(remind_at) WHERE delivery_status = 'pending';
 `
 	_, err := p.pool.Exec(ctx, schema)
 	return err
@@ -158,4 +167,3 @@ func newID() string {
 }
 
 var _ = pgx.ErrNoRows // keep pgx import when unused elsewhere
-

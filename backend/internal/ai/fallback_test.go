@@ -105,6 +105,10 @@ type dispatchStub struct {
 }
 
 func (d *dispatchStub) Organize(_ context.Context, _ string) (*Organized, error) { return nil, nil }
-func (d *dispatchStub) Summarize(_ context.Context, _ string) (*Summary, error)   { return d.summarize, nil }
-func (d *dispatchStub) Extract(_ context.Context, _ string) (*Extracted, error)   { return d.extract, nil }
+func (d *dispatchStub) Summarize(_ context.Context, _ string) (*Summary, error) {
+	return d.summarize, nil
+}
+func (d *dispatchStub) Extract(_ context.Context, _ string) (*Extracted, error) {
+	return d.extract, nil
+}
 func (d *dispatchStub) Chat(_ context.Context, _ ChatRequest) (*ChatReply, error) { return d.chat, nil }

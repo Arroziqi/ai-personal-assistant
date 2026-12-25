@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/domain"
 	"github.com/jackc/pgx/v5"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/domain"
 )
 
 const integrationCols = `id, user_id, provider, external_account_id, status,
@@ -62,7 +62,7 @@ func (p *Postgres) GetIntegration(ctx context.Context, userID, provider string) 
 func (p *Postgres) SetIntegrationStatus(ctx context.Context, userID, provider, status, externalID string) (*domain.Integration, error) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	if _, err := p.pool.Exec(ctx,
-		`UPDATE integrations SET status=$1, external_account_id=$2, updated_at=$3 WHERE user_id=$4 AND provider=$5`,
+		`UPDATE integrations SET status=$1, external_account_id=$2, updated_at=$3, verified_at=NULL WHERE user_id=$4 AND provider=$5`,
 		status, externalID, now, userID, provider); err != nil {
 		return nil, err
 	}
@@ -121,6 +121,22 @@ func (p *Postgres) BindTelegramAccount(ctx context.Context, userID, telegramFrom
 		return nil, err
 	}
 	return p.SetIntegrationStatus(ctx, userID, "telegram", domain.IntegrationConnected, telegramFromID)
+}
+
+// LinkTelegramFromBot links an account that proved itself by sending /start to the
+// bot. Only these links receive reminders: the REST endpoints accept any account
+// id, so they must not be able to make the bot message a stranger.
+func (p *Postgres) LinkTelegramFromBot(ctx context.Context, userID, telegramFromID string) (*domain.Integration, error) {
+	if _, err := p.BindTelegramAccount(ctx, userID, telegramFromID); err != nil {
+		return nil, err
+	}
+	if _, err := p.pool.Exec(ctx,
+		`UPDATE integrations SET verified_at=now()
+		 WHERE user_id=$1 AND provider='telegram' AND external_account_id=$2`,
+		userID, telegramFromID); err != nil {
+		return nil, err
+	}
+	return p.GetIntegration(ctx, userID, "telegram")
 }
 
 // GetUserIDByTelegramAccount helper untuk look up user by external_account_id

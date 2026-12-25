@@ -2,15 +2,18 @@ package httpapi
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
+	"time"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/ai"
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/store"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/ai"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/store"
 )
 
 type AIHandler struct {
 	ai    ai.Client
 	store *store.Postgres
+	loc   *time.Location
 }
 
 type organizeReq struct {
@@ -40,7 +43,8 @@ func (h *AIHandler) Organize(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := h.ai.Organize(r.Context(), req.Text)
 	if err != nil {
-		writeError(w, http.StatusServiceUnavailable, "ai_unavailable", "AI service unavailable: "+err.Error())
+		log.Printf("ai organize: %v", err)
+		writeError(w, http.StatusServiceUnavailable, "ai_unavailable", "AI service unavailable")
 		return
 	}
 	writeJSON(w, http.StatusOK, out)

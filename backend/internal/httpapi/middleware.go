@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/tpcahmad5054/ai-assistent/backend/internal/auth"
+	"github.com/Arroziqi/ai-personal-assistant/backend/internal/auth"
 )
 
 type ctxKey string
