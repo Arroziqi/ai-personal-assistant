@@ -110,8 +110,9 @@ Link your account under Settings → Telegram → Connect.
 
 ### Host only the demo
 
-The web app is static, so the demo can be hosted without the backend. Build `web/` with
-`NEXT_PUBLIC_DEMO_ONLY=true` to hide the sign-in link.
+The demo works without the backend. On Vercel, import the repository and set the root directory to `web`;
+[`web/vercel.json`](web/vercel.json) does the rest. Elsewhere, build `web/` with `NEXT_PUBLIC_DEMO_ONLY=true`. That
+hides the sign-in link and sends `/login` to the demo.
 
 ## Tests
 
