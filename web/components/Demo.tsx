@@ -1,8 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { exitDemo, isDemo, startDemo } from "@/lib/api";
+
+// Set on deployments that have no backend: only the demo works there.
+export const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
 
 const noSubscription = () => () => {};
 
@@ -51,4 +54,13 @@ export function DemoTag() {
       Demo answer, scripted
     </span>
   );
+}
+
+/** Wraps pages that need the backend. A demo-only site sends visitors to the demo instead. */
+export function DemoOnlyRedirect({ children }: Readonly<{ children: React.ReactNode }>) {
+  const router = useRouter();
+  useEffect(() => {
+    if (DEMO_ONLY) router.replace("/demo");
+  }, [router]);
+  return DEMO_ONLY ? <p className="p-6 text-muted">Opening the demo…</p> : children;
 }

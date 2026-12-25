@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:pages": "NEXT_PUBLIC_DEMO_ONLY=true PAGES_BASE_PATH=/ai-personal-assistant next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test lib/*.test.ts"

@@ -13,7 +13,8 @@ const items = [
 ];
 
 export function SideNav() {
-  const pathname = usePathname();
+  // The static export adds a trailing slash to every path.
+  const pathname = usePathname().replace(/(.)\/$/, "$1");
   const onAuth = pathname === "/login" || pathname === "/register";
   if (onAuth) return null;
   return (
